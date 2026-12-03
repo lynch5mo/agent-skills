@@ -22,6 +22,7 @@
 | `pdf-to-markdown-conversion` | PDF 文本与图片转换为 Markdown |
 | `large-doc-chapter-split` | 超大 Markdown 文档的章节拆分、目录和交叉链接 |
 | `scanned-book-ocr` | 扫描书 OCR（MinerU）、页锚点 Markdown、分章与配图原位回填，图表留、照片装饰剔除 |
+| `kb-bulk-document-ingest` | 大规模 PDF/文档系列零截断采集、图表/T 型账户提取、双引擎 L1 核对、分片并行撰稿、异模型抽检、防篡改冻结基线与单提交原子切换方法论 |
 | `boe-paper-download` | 英格兰银行 Quarterly Bulletin 和论文下载 |
 | `alpha-ficc-hermes-testing` | Alpha-FICC V1–V5、图表标注和 Research OS 专项验收 |
 | `fupeng-models-charting` | 付鹏核心研究模型的旧版直接数据绘图工作流 |
