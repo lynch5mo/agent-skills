@@ -15,7 +15,7 @@ description: 大规模 PDF/文档系列（数十至数千篇）零截断采集�
 - **Canonical KB 唯一正式库**：操作前先校验 `pwd` 与 `git rev-parse --show-toplevel` 为正式库路径，执行 `git pull --rebase origin main` 与 `git status --short --branch`（不自动 stash/reset/覆盖他人未追踪文件）。
 - **只读原料目录**：`raw/inbox/<系列>/`（绝不修改原始 PDF）。
 - **词表白名单**：从正式库 `wiki/entities/<domain>/` 与 `wiki/concepts/<domain>/` 实时导出 `whitelist.json`。
-- **Schema 与门禁**：先读 `schema/`、`ops/scripts/openclaw_lint.sh`、`ops/scripts/openclaw_ingest.sh`，确认 `collection` 合法枚举与报告契约（`agent-report-v2`）。
+- **Schema 与门禁**：先读 `schema/`、`ops/scripts/kb_raw_governance.py`、`ops/scripts/openclaw_lint.sh`、`ops/scripts/openclaw_ingest.sh`，确认 `collection` 合法枚举、报告契约（`agent-report-v2`）、`raw-disposition` 月目录与二值枚举（`schema/ingest_contract.md` §11：`deferred`、`compiled-legacy-review`）及 `new_violations` / `learning_asset_contract_issues` 双退出码 3 门禁（`schema/lint_contract.md` §4–§6）。
 
 ### 2. 过程隔离（Staging）
 - 全量抽取、撰稿、装配与初验一律在**仓外非 git 暂存目录** `~/Work Documents/LLM/<series>-staging/` 完成，严禁在正式库产生半成品或新建正式库副本：
@@ -88,7 +88,7 @@ description: 大规模 PDF/文档系列（数十至数千篇）零截断采集�
    - 在 `/private/tmp/` 本地克隆副本中真实复制文件（不用符号链接），使用 `-c core.quotepath=false` 与 `GIT_LITERAL_PATHSPECS=1 git add --pathspec-from-file=...` 演练单 commit 切换，验证 `--no-renames --name-status` 与预期清单逐字节一致。
 3. **前置合规与终验推送**：
    - 若关闭旧自动化入库规则（如 `schema/source-preapproval.yaml` 改 `inactive`），必须同步在 `schema/CHANGELOG.md` 登记；
-   - 补齐人工批准的分类审批（`approved: yes`）与 `agent-report-v2` 任务摘要/活动日志；
+   - 补齐人工批准的分类审批（`approved: yes`）与 `agent-report-v2` 任务摘要/活动日志；若存在需留存豁免而非编译的旧 `_prepared_md/` 原料，按 `schema/ingest_contract.md` §11 写入 `raw/manifests/<YYYY-MM>/raw-disposition-<task-id>.md`（仅允许 `deferred` 或 `compiled-legacy-review`），默认 `openclaw_ingest.sh` 与 `openclaw_lint.sh` 将同步跳过；
    - 正式单 commit 切换后，在**已提交状态**上跑齐全部终验门（`openclaw_lint.sh` + 全 `wiki/` 断链脚本 + 既有系列回归 + 全部单测 + 变更清单比对），全绿后方可推送；任一门不过即刻 `git reset --keep HEAD~1` 或 `git revert`。
 
 ---

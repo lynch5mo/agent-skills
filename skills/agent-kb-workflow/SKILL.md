@@ -3,7 +3,7 @@ name: agent-kb-workflow
 description: "仅用于 canonical Agent-KB 中的查询、入库、对象学习、图谱策略或报告归档；普通书籍问答、阅读、翻译和转录不因题材自动触发。"
 license: MIT
 metadata:
-  version: "1.13.0"
+  version: "1.14.0"
   author: Hermes Agent
   platforms: [linux, macos, windows, android]
   hermes:
@@ -40,7 +40,9 @@ Repository rules you will hit most often (read the cited section, do not rely on
 - Classification approval — monthly path `raw/manifests/<YYYY-MM>/`, pre-approval via `schema/source-preapproval.yaml`: `schema/AGENT_RULES.md` §7
 - Large-domain navigation through generated topic maps: `schema/AGENT_RULES.md` §9; `ops/scripts/kb_topic_maps.py`
 - Wiki change log — only wiki-changing events, monthly files, via `python3 ops/scripts/kb_wiki_log.py append ...`: `schema/AGENT_RULES.md` §11
-- Lint — `new_violations` must be 0 (lint exits 3 otherwise); legacy backlog does not block: `schema/lint_contract.md` §4–§6
+- Lint — `new_violations` and `learning_asset_contract_issues` must both be 0 (lint exits 3 otherwise, and `hammers_task_router.sh` marks the lint task `blocked` and skips auto-commit); legacy summary backlog does not block: `schema/lint_contract.md` §4–§6
+- Learning workspace & assets — valid objects (`course.yaml`/`book.yaml`) are continuous learning workspaces excluded from global `uncompiled_raw` P2 and default/full `openclaw_ingest.sh` (compile only via explicit paths + approval); `assets/` has 6 standard subdirs (`qa`, `analysis`, `maps`, `extensions`, `screenshots`, `figures`) and every non-hidden file except `assets/manifest.yaml` must be registered (copy `_template/assets/manifest.yaml`): `schema/learning_collections_contract.md` §3, §6, §7
+- Raw disposition — monthly path `raw/manifests/<YYYY-MM>/raw-disposition-<task-id>.md` with two-value enum (`deferred`, `compiled-legacy-review`); default ingest skips valid dispositions while explicit paths remain unaffected; lint checks enum, conflicts, empty parses, and dangling paths: `schema/ingest_contract.md` §11
 - Unreadable sources — mark `review_status: needs-ocr` + `quality_flag: garbled-source-text`: `schema/AGENT_RULES.md` §8 item 3
 - Rule changes — record every `schema/` change in `schema/CHANGELOG.md`; `schema/source-preapproval.yaml` changes need lynch5mo's approval: `schema/AGENT_RULES.md` §0, §7
 
@@ -52,8 +54,9 @@ Workflow reminders:
 - The macOS canonical repo is the Agent compilation worktree, not the user-facing course/book drop location
 - Keep video, audio, and original books in their NAS object folder regardless of file size; never add them to Git
 - Measure subtitle and slide files: `size_bytes <= 25000000` defaults to Git tracking, while larger files stay NAS-only with path, size, and SHA-256 in the object manifest
-- Keep lightweight preprocessing, Markdown conversations, progress, and every object-specific question, analysis, map, and extension under the same object path in Git
-- Store generated bodies under object `assets/`; `assets/manifest.yaml` is the single asset manifest
+- Keep lightweight preprocessing, Markdown conversations, progress, and every object-specific question, analysis, map, extension, screenshot, and figure under the same object path in Git
+- Store generated bodies under object `assets/` (`qa`, `analysis`, `maps`, `extensions`, `screenshots`, `figures`); `assets/manifest.yaml` is the single asset manifest (start from `raw/courses/_template/assets/manifest.yaml` or `raw/books/_template/assets/manifest.yaml`). Every non-hidden file under `assets/` except `assets/manifest.yaml` itself must be registered, and non-underscore directories under `raw/courses/` or `raw/books/` missing `course.yaml`/`book.yaml` fail the `learning_asset_contract_issues` gate
+- Enumerate Git paths with `git -c core.quotepath=false` (and `ls-files -z` in scripts) so UTF-8 paths never octal-escape; `ops/scripts/kb_raw_governance.py` is the shared module for lint/ingest candidate selection (exact `assets` segment exclusion preserving `_assets` and `_prepared_md`; learning zone skips only `_template`)
 - Never maintain a second asset body under NAS `artifacts/`, `write/assets/learning/`, `write/drafts/learning/`, or `outputs/qa/learning/`
 - For authorized object writes, validate assets and the manifest; update learning progress only from real user interaction. Commit and push only when synchronization is in scope
 - Never announce completion before evidence
@@ -339,7 +342,7 @@ When filenames contain `)`, `]`, `(`, `[`, standard markdown regex truncates lin
 `summary_slugs_from_map()` and `find_links()` must support angle-bracket format.
 
 ### Expected Outcome
-All core lint metrics in `schema/lint_contract.md` §4 are 0, including `pages_not_reachable_from_index`, `summaries_missing_from_domain_map`, `broken_summary_links` and `new_violations`.
+All core lint metrics in `schema/lint_contract.md` §4 are 0, including `pages_not_reachable_from_index`, `summaries_missing_from_domain_map`, `broken_summary_links`, `learning_asset_contract_issues`, and `new_violations`.
 
 Full content archived at `agent-kb-fix-domain-maps`.
 
@@ -393,7 +396,7 @@ Complete SOP for compiling large text series (e.g., 付鹏系列, Game Theory se
    - **SRT → MD**: strip timestamps, place in `<domain>/` or `_prepared_md/`
    - One source → one summary; file name per `schema/AGENT_RULES.md` §5 (numeric source ID, else 6-char source hash — the ingest script computes it)
 6. **Concept Linking** → relative Markdown links `[概念](../../concepts/<domain>/概念.md)` (not code backticks)
-7. **Navigation/Lint → maps are rebuilt by ingest; lint core metrics 0 and `new_violations` 0**
+7. **Navigation/Lint → maps are rebuilt by ingest; lint core metrics 0, including `new_violations` and `learning_asset_contract_issues`**
 8. **Verify → Closeout**: run `python3 scripts/verify_output_batch.py --manifest <expected-manifest.json> --root "$PWD"` and require exit 0; manual counts, hashes, and required-section checks are fallback. Confirm lint zero-metrics, then git commit + push
 
 ### Dedup Rules
@@ -476,7 +479,7 @@ NAS object entry
 → file and language inventory
 → type and 25,000,000-byte storage routing
 → Chinese-ready preprocessing
-→ Git object assets (qa / analysis / maps / extensions)
+→ Git object assets (qa / analysis / maps / extensions / screenshots / figures)
 → single assets/manifest.yaml
 → unit structure
 → flexible sustained plan

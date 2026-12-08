@@ -20,6 +20,7 @@ Extracted & enriched from agent-kb-workflow Phase 9. Load this file directly via
 - Create `raw/manifests/<YYYY-MM>/series-manifest-<series-name>.md` (monthly folder, `schema/AGENT_RULES.md` §6)
 - Manifest structure: table with `#`, `Title`, `Format`, `Size`, `Status`
 - Flag known duplicates and document the keep/discard decision
+- For sources intentionally deferred or left as legacy review residue, record a `raw-disposition` at `raw/manifests/<YYYY-MM>/raw-disposition-<task-id>.md` using the two-value status enum (`deferred` or `compiled-legacy-review`); default ingest skips valid dispositions while explicit paths remain unaffected (`schema/ingest_contract.md` §11)
 
 ### Step 2: Classification Proposal
 - Propose domain and reasoning to the user in chat
@@ -65,12 +66,12 @@ Extracted & enriched from agent-kb-workflow Phase 9. Load this file directly via
 
 ### Step 7: Navigation / Lint
 - Ingest rebuilds `wiki/maps/<domain>.md`, and for domains over 300 summaries the generated topic maps under `wiki/maps/<domain>/` (`schema/AGENT_RULES.md` §9)
-- Run `bash ops/scripts/openclaw_lint.sh <task-id> <agent> <title> <description>`; it exits 3 when this batch introduced contract violations
-- Require every core metric in `schema/lint_contract.md` §4 to be 0, including `new_violations`
+- Run `bash ops/scripts/openclaw_lint.sh <task-id> <agent> <title> <description>`; it exits 3 when `new_violations` or `learning_asset_contract_issues` is non-zero (`hammers_task_router.sh` marks the lint task `blocked` and skips auto-commit)
+- Require every core metric in `schema/lint_contract.md` §4 to be 0, including `new_violations` and `learning_asset_contract_issues`
 
 ### Step 8: Verify + Closeout
 1. Verify the manifest count, per-file SHA-256, and required sections (`摘要|Summary`, `要点|Key Points`, `实体|Entities`, `概念|Concepts`, `原文摘录|Raw Excerpt`) before treating the batch as complete
-2. Run lint and confirm all core metrics, including `new_violations`, are still zero
+2. Run lint and confirm all core metrics, including `new_violations` and `learning_asset_contract_issues`, are still zero
 3. Ingest already writes the wiki log entry; add one with `python3 ops/scripts/kb_wiki_log.py append <kind> <task-id> <agent> <message>` only for wiki changes made outside ingest
 4. `git add` all changed files
 5. `git commit -m "<series-name>: <domain> series compilation — N files"`
@@ -228,6 +229,6 @@ Expected `size`/`sha256` are computed independently from the intended payload or
 1. `scripts/verify_output_batch.py` exits 0 against the expected manifest; the manifest lists every expected item and the actual item count matches
 2. Every written file matches the independently precomputed expected SHA-256 (or a verified chunk ledger plus required sections)
 3. Every summary contains all required sections
-4. Lint core metrics, including `new_violations`, remain zero
+4. Lint core metrics, including `new_violations` and `learning_asset_contract_issues`, remain zero
 5. Git status shows exactly the intended files; unrelated user changes are untouched
 6. Only then commit, push, and report completion

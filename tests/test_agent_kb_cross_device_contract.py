@@ -16,7 +16,7 @@ MANIFEST = ROOT / "manifest.json"
 class AgentKbCrossDeviceContractTest(unittest.TestCase):
     def test_agent_kb_skill_covers_managed_families_and_seven_instances(self):
         text = AGENT_KB_SKILL.read_text(encoding="utf-8")
-        self.assertIn('version: "1.13.0"', text)
+        self.assertIn('version: "1.14.0"', text)
         self.assertIn("platforms: [linux, macos, windows, android]", text)
         self.assertRegex(text, r'description:\s*"?(Use when|仅用于)')
         for config_key in (
@@ -122,13 +122,15 @@ class AgentKbCrossDeviceContractTest(unittest.TestCase):
     def test_manifest_versions_match_updated_skills(self):
         payload = json.loads(MANIFEST.read_text(encoding="utf-8"))
         versions = {item["name"]: item["version"] for item in payload["skills"]}
-        self.assertEqual("1.13.0", versions["agent-kb-workflow"])
+        self.assertEqual("1.14.0", versions["agent-kb-workflow"])
         self.assertEqual("1.1.0", versions["android-obsidian-self-hosted-git"])
+        self.assertEqual("1.1.0", versions["scanned-book-ocr"])
 
     def test_skill_packages_match_complete_source_directories(self):
         for skill_name in (
             "agent-kb-workflow",
             "android-obsidian-self-hosted-git",
+            "scanned-book-ocr",
         ):
             with self.subTest(skill_name=skill_name):
                 source = ROOT / "skills" / skill_name
@@ -145,6 +147,64 @@ class AgentKbCrossDeviceContractTest(unittest.TestCase):
                         if not name.endswith("/")
                     }
                 self.assertEqual(expected, actual)
+
+
+    def test_kb_skills_align_with_learning_asset_gate_and_raw_disposition(self):
+        skill_text = AGENT_KB_SKILL.read_text(encoding="utf-8")
+        for required in (
+            "learning_asset_contract_issues",
+            "screenshots",
+            "figures",
+            "_template/assets/manifest.yaml",
+            "raw-disposition",
+            "compiled-legacy-review",
+            "core.quotepath=false",
+            "kb_raw_governance.py",
+        ):
+            self.assertIn(required, skill_text)
+
+        lc_text = (ROOT / "skills/agent-kb-workflow/references/learning-collections-workflow.md").read_text(encoding="utf-8")
+        for required in (
+            "assets/screenshots/",
+            "assets/figures/",
+            "raw/courses/_template/assets/manifest.yaml",
+            "raw/books/_template/assets/manifest.yaml",
+            "learning_asset_contract_issues",
+            "对象 YAML 字段",
+            ".DS_Store",
+            "持续学习工作区",
+        ):
+            self.assertIn(required, lc_text)
+
+        sop_text = (ROOT / "skills/agent-kb-workflow/references/series-compilation-sop.md").read_text(encoding="utf-8")
+        for required in (
+            "learning_asset_contract_issues",
+            "raw-disposition",
+            "compiled-legacy-review",
+        ):
+            self.assertIn(required, sop_text)
+
+        ocr_text = (ROOT / "skills/scanned-book-ocr/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn('version: "1.1.0"', ocr_text)
+        for required in (
+            "raw/books/_template/assets/manifest.yaml",
+            "repo_path",
+            "size_bytes",
+            "created_by",
+            "created_at",
+            "learning_asset_contract_issues",
+        ):
+            self.assertIn(required, ocr_text)
+
+        evals_payload = json.loads(EVALS.read_text(encoding="utf-8"))
+        combined = "\n".join(item["prompt"] + "\n" + item["expected_output"] for item in evals_payload["evals"])
+        for required in (
+            "learning_asset_contract_issues",
+            "assets/screenshots/",
+            ".DS_Store",
+            "compiled-legacy-review",
+        ):
+            self.assertIn(required, combined)
 
 
 if __name__ == "__main__":

@@ -55,7 +55,7 @@ git_track_max_bytes: 25000000
 | 字幕、课件 `size_bytes <= 25000000` | 默认 Git 跟踪 |
 | 字幕、课件 `size_bytes > 25000000` | NAS-only，在 manifest 记录相对路径、大小和 SHA-256 |
 | 轻量清理稿、中文译文、Markdown 对话 | 默认 Git 跟踪 |
-| QA、分析、导图、扩展阅读 | 对象 `assets/`，默认 Git 跟踪 |
+| QA、分析、导图、扩展阅读、截图、插图 | 对象 `assets/`，默认 Git 跟踪 |
 
 不得凭扩展名或主观感觉判断“大文件”；先读取 `size_bytes`。视频、音频和原书不适用阈值例外。
 
@@ -121,34 +121,55 @@ planned → ready → active → completed → review_due → reviewed
 
 ## 7. 对象资产路由
 
+标准资产子目录（6 类）：
+
 - 高价值问答：`assets/qa/`
 - 章节/课次分析、逻辑整合和复盘：`assets/analysis/`
 - Canvas、Mermaid、图片导图：`assets/maps/`
 - 对象专属扩展阅读：`assets/extensions/`
-- 唯一资产清单：`assets/manifest.yaml`
+- 课程或阅读截图：`assets/screenshots/`
+- 书籍、章节或课程插图：`assets/figures/`
+- 唯一资产清单：`assets/manifest.yaml`（新对象从 `raw/courses/_template/assets/manifest.yaml` 或 `raw/books/_template/assets/manifest.yaml` 复制）
 
-Git 资产项使用仓库相对路径：
+`assets/manifest.yaml` 完整骨架（顶层必填 5 项、Git 条目必填 9 项、NAS 条目必填 6 项）：
 
 ```yaml
-asset_id: map-lesson-01
-kind: map
-unit_id: lesson-01
-storage: git
-repo_path: raw/courses/course-example-2026/assets/maps/example.canvas
-size_bytes: 1234
-sha256: 64位小写十六进制
-created_by: AgentName
-created_at: YYYY-MM-DD
+collection_id: course-example-2026
+asset_storage: git_tracked
+asset_root: raw/courses/course-example-2026/assets
+updated_at: 2026-12-08
+assets:
+  - asset_id: map-lesson-01
+    kind: map
+    unit_id: lesson-01
+    storage: git
+    repo_path: raw/courses/course-example-2026/assets/maps/example.canvas
+    size_bytes: 1234
+    sha256: 64位小写十六进制
+    created_by: AgentName
+    created_at: 2026-12-08
 ```
+
+字段与门禁要点（唯一真源：`schema/learning_collections_contract.md` §6、`schema/lint_contract.md` §4/§6）：
+
+| 对象 YAML 字段 | `assets/manifest.yaml` 字段 | 区别 |
+|---|---|---|
+| `asset_storage: git_tracked` | `storage: git|nas` | 前者声明对象资产策略，后者声明单条资产的存储层 |
+| `asset_root: assets` | `asset_root: raw/courses/<id>/assets` | 对象 YAML 用相对路径；manifest 用完整仓库相对路径 |
+| `asset_manifest: assets/manifest.yaml` | `repo_path` | 前者是对象 YAML 中的清单位置；后者是正文完整仓库路径 |
+
+- NAS 条目必填 6 项：`asset_id`、`kind`、`storage`（`nas`）、`nas_relative_path`、`size_bytes`、`sha256`。
+- 对象级资产的 `unit_id`：课程用 `course`，书籍用 `book`；课次、章节使用稳定单元 ID。日期支持 YAML `date` 标量或 `YYYY-MM-DD` 字符串。
+- 反向孤儿与完成门禁：对象 `assets/` 下除根 `assets/manifest.yaml` 本身及以 `.` 开头的隐藏文件/隐藏目录内文件（如 `.DS_Store`）外，每个正文文件都必须登记在 `repo_path` 清单中；`raw/courses/`、`raw/books/` 下非下划线一级目录缺 `course.yaml`/`book.yaml` 同样计入 `learning_asset_contract_issues`。该指标为完成门禁，非零时 `openclaw_lint.sh` 以退出码 3 失败。
 
 写入事务：
 
-1. 在对象 `assets/<kind>/` 生成或更新正文。
-2. Canvas 校验合法 JSON；Markdown 校验来源锚点。
+1. 在对象 `assets/<subdir>/` 生成或更新正文。
+2. Canvas 校验合法 JSON（如编辑器重存，按 `schema/AGENT_RULES.md` §10.6 先跑 `canvas_semantic_diff.py`）；Markdown 校验来源锚点。
 3. 确认 `repo_path` 未越出本对象 `assets/`。
 4. 计算真实字节数和 SHA-256。
-5. 更新唯一 `assets/manifest.yaml`。
-6. 按真实互动更新学习进度。
+5. 更新唯一 `assets/manifest.yaml` 并先 `git add` 资产正文。
+6. 按真实互动更新学习进度，运行 `openclaw_lint.sh` 确认 `learning_asset_contract_issues == 0` 且退出码 0。
 7. commit + push；成功后各端拉取同一版本。
 
 不得恢复 NAS `artifacts/` 或全局 `ops/data/learning/artifacts/<collection_id>.yaml`。不得在 `write/assets/learning/`、`write/drafts/learning/` 或 `outputs/qa/learning/` 留第二份正文。
@@ -160,7 +181,9 @@ created_at: YYYY-MM-DD
 - 多 Agent 冲突：显式解决 Git 冲突，禁止最后写入静默覆盖。
 - 资产校验失败：不更新 manifest，不删除可恢复的旧正文，输出差异。
 
-## 9. 知识晋升
+## 9. 工作区定位与知识晋升
+
+含 `course.yaml` 的 `raw/courses/<collection_id>/` 和含 `book.yaml` 的 `raw/books/<collection_id>/` 是持续学习工作区（`schema/learning_collections_contract.md` §7）。合法对象内的材料不进入全库 `uncompiled_raw` P2 催编译队列，默认与全量 `openclaw_ingest.sh` 均跳过；只有在主人确认晋升后，才经显式路径加 `approved: yes` 分类或晋升审批编译进 `wiki/`。`raw/courses/`、`raw/books/` 根下除 `README.md` 外的游离文件及缺少对象 YAML 的目录仍保留在投料区护栏中（学习区仅跳过 `_template`），且非下划线目录缺 YAML 会触发 `learning_asset_contract_issues` 门禁。
 
 对象内对话和资产不是稳定知识。只有来源清楚、结论稳定且已有 `approved: yes` 分类或晋升审批时，才能进入：
 

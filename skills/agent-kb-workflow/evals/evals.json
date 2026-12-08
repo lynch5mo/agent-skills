@@ -96,6 +96,18 @@
       "prompt": "摘要里的概念要用 [[收益率曲线]] 还是 Markdown 链接？",
       "expected_output": "用相对路径 Markdown 链接，如 [收益率曲线](../../concepts/finance/收益率曲线.md)（schema/AGENT_RULES.md §4 第 6 条），这是 ingest 生成、lint 检查断链的格式；不得用代码格式。",
       "files": []
+    },
+    {
+      "id": 17,
+      "prompt": "我在 course-comfyui-2026 的 assets/screenshots/ 下放了几张中文名截图，没写进 assets/manifest.yaml，旁边还有一个 Finder 自动生成的 .DS_Store，跑 openclaw_lint.sh 会怎么判？",
+      "expected_output": "assets/screenshots/ 是标准子目录，但除根 assets/manifest.yaml 本身和以点开头的隐藏文件（如 .DS_Store）外，所有正文文件都必须登记在 assets/manifest.yaml 并被 Git 跟踪（顶层 5 项、Git 条目 9 项，可从 _template/assets/manifest.yaml 复制；课程对象级 unit_id 用 course）。未登记的中文截图会触发反向孤儿检查计入 learning_asset_contract_issues，属于完成门禁（lint 退出码 3）；.DS_Store 不会误报；lint 使用 git -c core.quotepath=false ls-files -z，中文名已跟踪文件也不会误报。",
+      "files": []
+    },
+    {
+      "id": 18,
+      "prompt": "raw/courses/course-comfyui-2026/notes/ 里的学习笔记一直没编译进 wiki/，需要给它写 raw-disposition 豁免吗？普通 raw/inbox/ 里暂缓编译的文件又该怎么登记？",
+      "expected_output": "含 course.yaml/book.yaml 的合法学习对象是持续学习工作区（schema/learning_collections_contract.md §7），不进入全库 uncompiled_raw P2 队列，默认与全量 openclaw_ingest.sh 均跳过，只在确认晋升后经显式路径加审批编译，无需写 raw-disposition。普通 raw/inbox/ 下暂缓或历史复核留存的文件按 schema/ingest_contract.md §11 写入 raw/manifests/<YYYY-MM>/raw-disposition-<task-id>.md，状态只允许二值枚举 deferred 或 compiled-legacy-review；默认 ingest 会跳过合法 disposition，显式路径不受阻挡。",
+      "files": []
     }
   ]
 }

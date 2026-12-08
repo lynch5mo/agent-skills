@@ -4,7 +4,7 @@
   "skills": [
     {
       "name": "agent-kb-workflow",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "path": "skills/agent-kb-workflow",
       "entrypoint": "skills/agent-kb-workflow/SKILL.md",
       "package": "dist/agent-kb-workflow.skill"
@@ -151,7 +151,7 @@
     },
     {
       "name": "scanned-book-ocr",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "path": "skills/scanned-book-ocr",
       "entrypoint": "skills/scanned-book-ocr/SKILL.md",
       "package": "dist/scanned-book-ocr.skill"

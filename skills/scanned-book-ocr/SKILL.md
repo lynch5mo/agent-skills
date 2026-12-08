@@ -3,7 +3,7 @@ name: scanned-book-ocr
 description: 把扫描版书籍（无文字层的 PDF）转成带页码锚点、分章、配图在原位的 Markdown，并按「图表必要、照片与装饰不必要」的原则取舍配图。用于中文教材、外文原版扫描件、影印本入库或阅读前的预处理；不用于有文字层的普通 PDF、纯文本抽取或通用网页截取。
 license: MIT
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   author: lynch5mo
   category: knowledge-management
 ---
@@ -147,18 +147,18 @@ raw/books/<collection_id>/
 │   ├── chapters/chNN-标题.md
 │   ├── toc.md  front-matter.md  back-matter.md
 └── assets/
-    ├── manifest.yaml          # 每张图：页码、bbox、题注、size、sha256
+    ├── manifest.yaml          # 唯一资产清单（遵循 _template/assets/manifest.yaml，可附配图元数据）
     └── figures/
 ```
 
 要点：
 
 - 题注在图上方时写在图上方，用 bbox 的 y 判断，不按惯例硬编码。
-- 每张图在 `assets/manifest.yaml` 记录 `page`、`bbox`、`caption`、`caption_in_image`、`needs_review`、`sha256`。
+- `assets/manifest.yaml` 必须先满足 `schema/learning_collections_contract.md` §6（从 `raw/books/_template/assets/manifest.yaml` 复制：顶层必填 5 项 `collection_id`、`asset_storage`、`asset_root`、`updated_at`、`assets`；每条 Git 资产必填 9 项 `asset_id`、`kind`、`unit_id`、`storage: git`、`repo_path`、`size_bytes`、`sha256`、`created_by`、`created_at`，书籍对象级 `unit_id` 用 `book`，章节配图用稳定章节 ID），并可附带记录 `page`、`bbox`、`caption`、`caption_in_image`、`needs_review` 等配图元数据。`assets/figures/` 下除隐藏文件外每个文件都必须登记在清单中，否则触发反向孤儿门禁。
 - 无文本题注的图要有 `needs_review: true`，并生成缩略图墙供人工过目。
 - 中文原书不翻译：`translation_strategy: none`、`translation_status: not_required`。英文书在预处理层出中文材料。
 - 写 `wiki/` 前先有 `approved: yes` 的分类审批；只做对象和登记时不需要审批。
-- 提交后跑 lint，`new_violations` 必须为 0。
+- 提交前跑 `openclaw_lint.sh`，`new_violations` 与 `learning_asset_contract_issues` 都必须为 0（任一非零退出码 3）；合法书籍对象（含 `book.yaml`）属持续学习工作区，不进入全库 `uncompiled_raw` P2，只在确认晋升后走显式路径加审批编译。
 
 ## 九、已知限制
 
