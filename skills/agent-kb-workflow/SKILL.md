@@ -3,7 +3,8 @@ name: agent-kb-workflow
 description: "仅用于 canonical Agent-KB 中的查询、入库、对象学习、图谱策略或报告归档；普通书籍问答、阅读、翻译和转录不因题材自动触发。"
 license: MIT
 metadata:
-  version: "1.14.0"
+  version: "1.15.0"
+  requires_kb: "92fef717e8e641930c06a9e489475e301b915fd4"
   author: Hermes Agent
   platforms: [linux, macos, windows, android]
   hermes:
@@ -42,7 +43,10 @@ Repository rules you will hit most often (read the cited section, do not rely on
 - Wiki change log — only wiki-changing events, monthly files, via `python3 ops/scripts/kb_wiki_log.py append ...`: `schema/AGENT_RULES.md` §11
 - Lint — `new_violations` and `learning_asset_contract_issues` must both be 0 (lint exits 3 otherwise, and `hammers_task_router.sh` marks the lint task `blocked` and skips auto-commit); legacy summary backlog does not block: `schema/lint_contract.md` §4–§6
 - Learning workspace & assets — valid objects (`course.yaml`/`book.yaml`) are continuous learning workspaces excluded from global `uncompiled_raw` P2 and default/full `openclaw_ingest.sh` (compile only via explicit paths + approval); `assets/` has 6 standard subdirs (`qa`, `analysis`, `maps`, `extensions`, `screenshots`, `figures`) and every non-hidden file except `assets/manifest.yaml` must be registered (copy `_template/assets/manifest.yaml`): `schema/learning_collections_contract.md` §3, §6, §7
-- Raw disposition — monthly path `raw/manifests/<YYYY-MM>/raw-disposition-<task-id>.md` with two-value enum (`deferred`, `compiled-legacy-review`); default ingest skips valid dispositions while explicit paths remain unaffected; lint checks enum, conflicts, empty parses, and dangling paths: `schema/ingest_contract.md` §11
+- Raw disposition — monthly path `raw/manifests/<YYYY-MM>/raw-disposition-<task-id>.md` with two-value enum (`deferred`, `compiled-legacy-review`); targets must be Git-tracked (`.gitignore`-covered targets and ignored uncompiled files are separated into device-local observations, and `raw/manifests/raw-disposition-TASK-20261007-RAW-INTAKE-AUDIT.md` is exempt by exact filename); default ingest skips valid dispositions while explicit paths remain unaffected: `schema/ingest_contract.md` §11
+- Compiled wiki assets — `wiki/assets/<series>/` is legal only for compiled image binaries referenced by `wiki/` pages (no Markdown, not an intake layer; learning object assets stay under object `assets/`); lint reports non-images, broken links, and orphans via report-only `wiki_asset_contract_issues`: `schema/AGENT_RULES.md` §2, `schema/lint_contract.md` §2 item 16
+- Learning `collection` boundary — only `collection: course|reading` triggers learning metadata and collection-map checks; series pages may record non-learning column names in `collection`: `schema/learning_collections_contract.md` §1
+- Skill/KB paired compatibility — KB declares minimum Skill version in `ops/agents/skill-requirements.json` and Skill declares `metadata.requires_kb`; `ops/scripts/agent_start.sh` runs read-only `ops/scripts/check_skill_sync.py` after pull as a non-blocking notice. Edit Skills only in `agent-skills` (upgrade/rollback runbook in `ops/handbooks/Agent_使用手册.md` §5.3): `schema/AGENT_RULES.md` §1 item 12
 - Unreadable sources — mark `review_status: needs-ocr` + `quality_flag: garbled-source-text`: `schema/AGENT_RULES.md` §8 item 3
 - Rule changes — record every `schema/` change in `schema/CHANGELOG.md`; `schema/source-preapproval.yaml` changes need lynch5mo's approval: `schema/AGENT_RULES.md` §0, §7
 
@@ -397,7 +401,7 @@ Complete SOP for compiling large text series (e.g., 付鹏系列, Game Theory se
    - One source → one summary; file name per `schema/AGENT_RULES.md` §5 (numeric source ID, else 6-char source hash — the ingest script computes it)
 6. **Concept Linking** → relative Markdown links `[概念](../../concepts/<domain>/概念.md)` (not code backticks)
 7. **Navigation/Lint → maps are rebuilt by ingest; lint core metrics 0, including `new_violations` and `learning_asset_contract_issues`**
-8. **Verify → Closeout**: run `python3 scripts/verify_output_batch.py --manifest <expected-manifest.json> --root "$PWD"` and require exit 0; manual counts, hashes, and required-section checks are fallback. Confirm lint zero-metrics, then git commit + push
+8. **Verify → Closeout**: run `python3 "<SKILL_ROOT>/scripts/verify_output_batch.py" --manifest <expected-manifest.json> --root "$PWD"` (where `<SKILL_ROOT>` is this Skill directory, e.g. `$AGENT_KB_WORKFLOW_SKILL_ROOT`) and require exit 0; manual counts, hashes, and required-section checks are fallback. Confirm lint zero-metrics, then git commit + push
 
 ### Dedup Rules
 Extract pure text → normalize → MD5 hash. Verdicts: IDENTICAL, SIMILAR, DIFFERENT, MOSTLY_IDENTICAL.

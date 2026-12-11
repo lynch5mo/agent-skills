@@ -16,7 +16,7 @@ MANIFEST = ROOT / "manifest.json"
 class AgentKbCrossDeviceContractTest(unittest.TestCase):
     def test_agent_kb_skill_covers_managed_families_and_seven_instances(self):
         text = AGENT_KB_SKILL.read_text(encoding="utf-8")
-        self.assertIn('version: "1.14.0"', text)
+        self.assertIn('version: "1.15.0"', text)
         self.assertIn("platforms: [linux, macos, windows, android]", text)
         self.assertRegex(text, r'description:\s*"?(Use when|仅用于)')
         for config_key in (
@@ -122,7 +122,7 @@ class AgentKbCrossDeviceContractTest(unittest.TestCase):
     def test_manifest_versions_match_updated_skills(self):
         payload = json.loads(MANIFEST.read_text(encoding="utf-8"))
         versions = {item["name"]: item["version"] for item in payload["skills"]}
-        self.assertEqual("1.14.0", versions["agent-kb-workflow"])
+        self.assertEqual("1.15.0", versions["agent-kb-workflow"])
         self.assertEqual("1.1.0", versions["android-obsidian-self-hosted-git"])
         self.assertEqual("1.1.0", versions["scanned-book-ocr"])
 
@@ -209,3 +209,14 @@ class AgentKbCrossDeviceContractTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_agent_kb_skill_declares_requires_kb_and_pairing_contracts(self):
+        skill_text = AGENT_KB_SKILL.read_text(encoding="utf-8")
+        self.assertIn('requires_kb: "92fef717e8e641930c06a9e489475e301b915fd4"', skill_text)
+        for required in (
+            "ops/agents/skill-requirements.json",
+            "ops/scripts/check_skill_sync.py",
+            "wiki_asset_contract_issues",
+            "<SKILL_ROOT>/scripts/verify_output_batch.py",
+        ):
+            self.assertIn(required, skill_text)

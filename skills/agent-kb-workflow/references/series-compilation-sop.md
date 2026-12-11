@@ -197,7 +197,7 @@ Use this protocol for every large compilation batch. It generalizes the truncate
 `scripts/verify_output_batch.py` is the preferred verification entrypoint for batch output. It reads a small expected JSON manifest and checks each file under `--root` for existence, byte size, SHA-256, and required sections. The manual protocol above remains the fallback when the script or a compatible manifest is unavailable.
 
 ```bash
-python3 scripts/verify_output_batch.py \
+python3 "<SKILL_ROOT>/scripts/verify_output_batch.py" \
   --manifest expected-manifest.json \
   --root /path/to/agent-kb \
   --max-samples 10
