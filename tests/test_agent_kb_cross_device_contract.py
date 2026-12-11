@@ -206,10 +206,6 @@ class AgentKbCrossDeviceContractTest(unittest.TestCase):
         ):
             self.assertIn(required, combined)
 
-
-if __name__ == "__main__":
-    unittest.main()
-
     def test_agent_kb_skill_declares_requires_kb_and_pairing_contracts(self):
         skill_text = AGENT_KB_SKILL.read_text(encoding="utf-8")
         self.assertIn('requires_kb: "92fef717e8e641930c06a9e489475e301b915fd4"', skill_text)
@@ -220,3 +216,6 @@ if __name__ == "__main__":
             "<SKILL_ROOT>/scripts/verify_output_batch.py",
         ):
             self.assertIn(required, skill_text)
+
+if __name__ == "__main__":
+    unittest.main()
