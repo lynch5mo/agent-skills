@@ -3,8 +3,8 @@ name: agent-kb-workflow
 description: "仅用于 canonical Agent-KB 中的查询、入库、对象学习、图谱策略或报告归档；普通书籍问答、阅读、翻译和转录不因题材自动触发。"
 license: MIT
 metadata:
-  version: "1.16.0"
-  requires_kb: "9b25a3481bd7683af287991cac84ebfd04631cb0"
+  version: "1.17.0"
+  requires_kb: "117917b2c348d96e9733c871ecf26a1cafeed4c3"
   author: Hermes Agent
   platforms: [linux, macos, windows, android]
   hermes:
@@ -153,7 +153,11 @@ Antigravity uses the canonical family `Antigravity`. Active ids are `antigravity
 
 Portable Omarchy keeps active `*-omarchy` instances other than `claude-code-omarchy`, which is retired because Claude runs only on Mac. The stationary Omarchy Desktop (`hub`) uses only `pi-omarchy-desktop`, `codex-omarchy-desktop`, and `deepseek-harness-omarchy-desktop`; `claude-code-omarchy-desktop` is not registered. Never reuse an identity between the two devices.
 
-Wanda uses the canonical family `Wanda`, never `wanda`, `WANDA`, or `WandaBot`. Its three Bot instances are `wanda-default-omarchy-desktop`, `wanda-finance-omarchy-desktop`, and `wanda-writing-omarchy-desktop`, with `device_role: bot`. They are Inbox-Only: read `~/kb-view` but write only through `knowledge_capture` to `_capture`; Mac pulls via `kb-intake` into `raw/inbox/`. Wanda clones are not writable, do not push, and do not run `agent_report.py` or `agent_finish.sh`.
+Wanda uses the canonical family `Wanda`, never `wanda`, `WANDA`, or `WandaBot`. Its three Bot instances are `wanda-default-omarchy-desktop`, `wanda-finance-omarchy-desktop`, and `wanda-writing-omarchy-desktop`, with `device_role: bot`. Each Wanda instance uses one complete, independent clone and binds its own `agentkb.wandaInstance` inside that clone. Do not share a clone between instances and do not use a git worktree instead of an independent clone.
+
+Wanda has the same Agent-KB write permissions as every other managed family. Run `bash ops/scripts/agent_start.sh` before a write task, write formal material directly to the instance clone's `raw/`, and use `bash ops/scripts/agent_finish.sh Wanda TASK-<task-id> <summary-file.md>` for the instance report and activity record, followed by the normal commit and push flow. Writing `wiki/` still requires `raw/manifests/classification-approval-<task-id>.md` with `approved: yes`. `~/kb-view` remains the read-only fast-search mirror, while `_capture` remains the quick channel for fragments and memory proposals; Mac can still retrieve it with `kb-intake`.
+
+Direct writes become available only after `hub` has a writable channel and all three independent clones are bound. Before that provisioning is complete, Wanda can only read `~/kb-view` and use `_capture`. Identity still comes only from the clone's `.git/config`; there is no `--instance` argument or `AGENT_KB_INSTANCE` environment-variable override.
 
 ### Durable report paths
 
