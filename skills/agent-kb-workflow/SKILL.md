@@ -3,8 +3,8 @@ name: agent-kb-workflow
 description: "仅用于 canonical Agent-KB 中的查询、入库、对象学习、图谱策略或报告归档；普通书籍问答、阅读、翻译和转录不因题材自动触发。"
 license: MIT
 metadata:
-  version: "1.15.0"
-  requires_kb: "92fef717e8e641930c06a9e489475e301b915fd4"
+  version: "1.16.0"
+  requires_kb: "9b25a3481bd7683af287991cac84ebfd04631cb0"
   author: Hermes Agent
   platforms: [linux, macos, windows, android]
   hermes:
@@ -89,31 +89,43 @@ Read `schema/AGENT_RULES.md` and the task-relevant contract when writing Agent-K
 
 ### Clone-local identities
 
-| Agent family | Instance | Platform | Local Git config |
-| --- | --- | --- | --- |
-| `Hermes` | `hermes-mac` | macOS | `agentkb.hermesInstance` |
-| `Hermes` | `hermes-ubuntu-desktop` | Ubuntu | `agentkb.hermesInstance` |
-| `Hermes` | `hermes-ubuntu-ai-studio` | Ubuntu AI Studio | `agentkb.hermesInstance` |
-| `Hermes` | `hermes-vivo-mobile` | Android | `agentkb.hermesInstance` |
-| `Codex` | `codex-mac` | macOS | `agentkb.codexInstance` |
-| `Codex` | `codex-ubuntu-desktop` | Ubuntu | `agentkb.codexInstance` |
-| `Codex` | `codex-ubuntu-ai-studio` | Ubuntu AI Studio | `agentkb.codexInstance` |
-| `Claude` | `claude-code-mac` | macOS | `agentkb.claudeInstance` |
-| `Claude` | `claude-code-ubuntu-desktop` | Ubuntu | `agentkb.claudeInstance` |
-| `Claude` | `claude-code-ubuntu-ai-studio` | Ubuntu AI Studio | `agentkb.claudeInstance` |
-| `Reasonix` | `reasonix-ubuntu-desktop` | Ubuntu | `agentkb.reasonixInstance` |
-| `Reasonix` | `reasonix-ubuntu-ai-studio` | Ubuntu AI Studio | `agentkb.reasonixInstance` |
-| `Pi` | `pi-mac` | macOS | `agentkb.piInstance` |
-| `Pi` | `pi-ubuntu-desktop` | Ubuntu | `agentkb.piInstance` |
-| `Pi` | `pi-ubuntu-ai-studio` | Ubuntu AI Studio | `agentkb.piInstance` |
-| `DeepSeekHarness` | `deepseek-harness-mac` | macOS | `agentkb.deepseekHarnessInstance` |
-| `DeepSeekHarness` | `deepseek-harness-ubuntu-desktop` | Ubuntu | `agentkb.deepseekHarnessInstance` |
-| `DeepSeekHarness` | `deepseek-harness-ubuntu-ai-studio` | Ubuntu AI Studio | `agentkb.deepseekHarnessInstance` |
-| `DeepSeekHarness` | `deepseek-harness-android-mobile` | Android | `agentkb.deepseekHarnessInstance` |
-| `Antigravity` | `antigravity-mac` | macOS | `agentkb.antigravityInstance` |
-| `Antigravity` | `antigravity-ubuntu-desktop` | Ubuntu Desktop | `agentkb.antigravityInstance` |
-| `Antigravity` | `antigravity-ubuntu-ai-studio` | Ubuntu AI Studio | `agentkb.antigravityInstance` |
-| `Antigravity` | `antigravity-omarchy` | Omarchy | `agentkb.antigravityInstance` |
+| Agent family | Instance | Platform | Status | Local Git config |
+| --- | --- | --- | --- | --- |
+| `Hermes` | `hermes-mac` | `macos` | `active` | `agentkb.hermesInstance` |
+| `Hermes` | `hermes-ubuntu-desktop` | `ubuntu` | `retired` | `agentkb.hermesInstance` |
+| `Hermes` | `hermes-ubuntu-ai-studio` | `ubuntu` | `active` | `agentkb.hermesInstance` |
+| `Hermes` | `hermes-omarchy` | `omarchy` | `active` | `agentkb.hermesInstance` |
+| `Hermes` | `hermes-vivo-mobile` | `android` | `active` | `agentkb.hermesInstance` |
+| `Codex` | `codex-mac` | `macos` | `active` | `agentkb.codexInstance` |
+| `Codex` | `codex-ubuntu-desktop` | `ubuntu` | `retired` | `agentkb.codexInstance` |
+| `Codex` | `codex-ubuntu-ai-studio` | `ubuntu` | `active` | `agentkb.codexInstance` |
+| `Codex` | `codex-omarchy` | `omarchy` | `active` | `agentkb.codexInstance` |
+| `Codex` | `codex-omarchy-desktop` | `omarchy` | `active` | `agentkb.codexInstance` |
+| `Claude` | `claude-code-mac` | `macos` | `active` | `agentkb.claudeInstance` |
+| `Claude` | `claude-code-ubuntu-desktop` | `ubuntu` | `retired` | `agentkb.claudeInstance` |
+| `Claude` | `claude-code-ubuntu-ai-studio` | `ubuntu` | `retired` | `agentkb.claudeInstance` |
+| `Claude` | `claude-code-omarchy` | `omarchy` | `retired` | `agentkb.claudeInstance` |
+| `Reasonix` | `reasonix-ubuntu-desktop` | `ubuntu` | `retired` | `agentkb.reasonixInstance` |
+| `Reasonix` | `reasonix-ubuntu-ai-studio` | `ubuntu` | `active` | `agentkb.reasonixInstance` |
+| `Reasonix` | `reasonix-omarchy` | `omarchy` | `active` | `agentkb.reasonixInstance` |
+| `Pi` | `pi-mac` | `macos` | `active` | `agentkb.piInstance` |
+| `Pi` | `pi-ubuntu-desktop` | `ubuntu` | `retired` | `agentkb.piInstance` |
+| `Pi` | `pi-ubuntu-ai-studio` | `ubuntu` | `active` | `agentkb.piInstance` |
+| `Pi` | `pi-omarchy` | `omarchy` | `active` | `agentkb.piInstance` |
+| `Pi` | `pi-omarchy-desktop` | `omarchy` | `active` | `agentkb.piInstance` |
+| `DeepSeekHarness` | `deepseek-harness-mac` | `macos` | `active` | `agentkb.deepseekHarnessInstance` |
+| `DeepSeekHarness` | `deepseek-harness-ubuntu-desktop` | `ubuntu` | `retired` | `agentkb.deepseekHarnessInstance` |
+| `DeepSeekHarness` | `deepseek-harness-ubuntu-ai-studio` | `ubuntu` | `active` | `agentkb.deepseekHarnessInstance` |
+| `DeepSeekHarness` | `deepseek-harness-omarchy` | `omarchy` | `active` | `agentkb.deepseekHarnessInstance` |
+| `DeepSeekHarness` | `deepseek-harness-omarchy-desktop` | `omarchy` | `active` | `agentkb.deepseekHarnessInstance` |
+| `DeepSeekHarness` | `deepseek-harness-android-mobile` | `android` | `active` | `agentkb.deepseekHarnessInstance` |
+| `Antigravity` | `antigravity-mac` | `macos` | `active` | `agentkb.antigravityInstance` |
+| `Antigravity` | `antigravity-ubuntu-desktop` | `ubuntu` | `retired` | `agentkb.antigravityInstance` |
+| `Antigravity` | `antigravity-ubuntu-ai-studio` | `ubuntu` | `active` | `agentkb.antigravityInstance` |
+| `Antigravity` | `antigravity-omarchy` | `omarchy` | `active` | `agentkb.antigravityInstance` |
+| `Wanda` | `wanda-default-omarchy-desktop` | `omarchy` | `active` | `agentkb.wandaInstance` |
+| `Wanda` | `wanda-finance-omarchy-desktop` | `omarchy` | `active` | `agentkb.wandaInstance` |
+| `Wanda` | `wanda-writing-omarchy-desktop` | `omarchy` | `active` | `agentkb.wandaInstance` |
 
 Bind an instance from inside the actual clone, then validate the canonical family name:
 
@@ -126,17 +138,22 @@ python3 ops/scripts/configure_agent_instance.py check Reasonix
 python3 ops/scripts/configure_agent_instance.py check Pi
 python3 ops/scripts/configure_agent_instance.py check DeepSeekHarness
 python3 ops/scripts/configure_agent_instance.py check Antigravity
+python3 ops/scripts/configure_agent_instance.py check Wanda
 ```
 
-Ubuntu Desktop (main workstation) and Ubuntu AI Studio are two different machines: a clone on AI Studio binds only `*-ubuntu-ai-studio` instances and never an `*-ubuntu-desktop` one (`schema/agent_report_contract.md` §2).
+The registry has 35 instances: 9 retired and 26 active. The seven `*-ubuntu-desktop` instances plus `claude-code-ubuntu-ai-studio` and `claude-code-omarchy` are retired: historical reports remain valid, but new bindings and writes fail. Claude Code is limited to Mac, so `claude-code-mac` is the family's only active instance (`schema/agent_report_contract.md` §2).
 
-Claude Code uses the canonical family `Claude`, never `ClaudeCode`. Identity lives only in that clone's `.git/config`; a new clone must bind again. Do not infer identity from hostname, username, IP, or device serial.
+Claude Code uses the canonical family `Claude`, never `ClaudeCode`, and runs only on Mac. `claude-code-mac` is active; `claude-code-ubuntu-ai-studio` and `claude-code-omarchy` are retired. Identity lives only in that clone's `.git/config`; a new clone must bind again. Do not infer identity from hostname, username, IP, or device serial.
 
-Pi uses the canonical family `Pi` and lowercase instance ids `pi-mac` / `pi-ubuntu-desktop` / `pi-ubuntu-ai-studio`. Each Pi device is separate: each writes only its own instance directory and never writes for the other.
+Pi uses the canonical family `Pi`. Active instance ids are `pi-mac`, `pi-ubuntu-ai-studio`, `pi-omarchy`, and `pi-omarchy-desktop`; `pi-ubuntu-desktop` is retired. Each active instance writes only its own directory.
 
-DeepSeek Harness uses the canonical family `DeepSeekHarness` and lowercase instance ids `deepseek-harness-mac` / `deepseek-harness-ubuntu-desktop` / `deepseek-harness-ubuntu-ai-studio` / `deepseek-harness-android-mobile`. The devices are separate: each writes only its own instance directory and never writes for the others.
+DeepSeek Harness uses the canonical family `DeepSeekHarness`. Active ids are `deepseek-harness-mac`, `deepseek-harness-ubuntu-ai-studio`, `deepseek-harness-omarchy`, `deepseek-harness-omarchy-desktop`, and `deepseek-harness-android-mobile`; `deepseek-harness-ubuntu-desktop` is retired. Each active instance writes only its own directory.
 
-Antigravity uses the canonical family `Antigravity` and lowercase instance ids `antigravity-mac` / `antigravity-ubuntu-desktop` / `antigravity-ubuntu-ai-studio` / `antigravity-omarchy`. The devices are separate: each writes only its own instance directory and never writes for the others. The family has no mobile instance.
+Antigravity uses the canonical family `Antigravity`. Active ids are `antigravity-mac`, `antigravity-ubuntu-ai-studio`, and `antigravity-omarchy`; `antigravity-ubuntu-desktop` is retired. The family has no mobile instance.
+
+Portable Omarchy keeps active `*-omarchy` instances other than `claude-code-omarchy`, which is retired because Claude runs only on Mac. The stationary Omarchy Desktop (`hub`) uses only `pi-omarchy-desktop`, `codex-omarchy-desktop`, and `deepseek-harness-omarchy-desktop`; `claude-code-omarchy-desktop` is not registered. Never reuse an identity between the two devices.
+
+Wanda uses the canonical family `Wanda`, never `wanda`, `WANDA`, or `WandaBot`. Its three Bot instances are `wanda-default-omarchy-desktop`, `wanda-finance-omarchy-desktop`, and `wanda-writing-omarchy-desktop`, with `device_role: bot`. They are Inbox-Only: read `~/kb-view` but write only through `knowledge_capture` to `_capture`; Mac pulls via `kb-intake` into `raw/inbox/`. Wanda clones are not writable, do not push, and do not run `agent_report.py` or `agent_finish.sh`.
 
 ### Durable report paths
 
