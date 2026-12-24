@@ -227,7 +227,7 @@ uv run "$afc_skill_dir/scripts/alpha_ficc_terminal.py" --agent "$afc_agent_id" g
 
 - 本机 Codex：使用成功结果里的绝对 `localPath`，格式为 `![图表说明](</absolute/path/chart.png>)`；路径有空格时保留尖括号。
 - 远端或手机聊天：由当前宿主的附件或媒体工具上传实际 PNG。宿主缺少这项能力时明确报告“已生成并下载，当前聊天尚未附图”，不把服务器路径或需要鉴权的 URL 当作可见图片。
-- Hermes Telegram：在用户要求该渠道投递时，使用自己身份的 `send-artifact` 和 delivery-result 流程；普通 `chart-image` 使用 `delivery.notify=false`，不会自动发送 Telegram。
+- Hermes Telegram：在用户要求该渠道投递时，使用自己身份的 `send-artifact` 和 delivery-result 流程；普通 `chart-image` 使用 `delivery.notify=false`，不会自动发送 Telegram。Wanda 需要终端投递时只能由自己的 `credentialId` 重发自己的任务，并使用同名 `telegram_senders.json` 条目中的机器人和主人私聊；配置缺失时失败，不回退 Hermes。
 
 ### 续取与连续改图
 
@@ -302,7 +302,7 @@ docker exec alpha-ficc-api python scripts/verify_v5_research_os_digest.py --base
 docker exec alpha-ficc-api python scripts/verify_v4_observation_revision_loop.py --base-url http://127.0.0.1:8001 --agent hermes --timeout 60
 ```
 
-Replace `--agent hermes` with `--agent codex`, `--agent claude`, `--agent pi-agent`, `--agent deepseek-harness`, or `--agent reasonix` when validating those identities.
+Replace `--agent hermes` with `codex`, `claude`, `pi-agent`, `deepseek-harness`, `reasonix`, `antigravity`, or `wanda`, and add the matching `--device-id`, when validating those identities.
 
 ## 8. Knowledge-To-Observation Loop
 
@@ -332,30 +332,27 @@ See `references/knowledge-loop.md` for the full contract.
 
 Do not reuse existing tokens.
 
-The current canonical ids are `codex`, `hermes`, `claude`, `pi-agent`, `deepseek-harness`, and `reasonix`.
+The current canonical ids are `codex`, `hermes`, `claude`, `pi-agent`, `deepseek-harness`, `reasonix`, `antigravity`, and `wanda`.
 
-1. Pick a lowercase canonical Agent id.
-2. Register the Agent id in `scripts/lib/external_agents.py` plus the token/scope env maps.
-3. Keep the Agent-level token/scope env vars for legacy or single-device use, for example `ALPHA_FICC_PI_AGENT_TOKEN`.
-4. For multi-device Agents, issue one device credential per machine:
-
-```bash
-python3 scripts/provision_external_agent_token.py --agent pi-agent --device-id mac
-python3 scripts/provision_external_agent_token.py --agent pi-agent --device-id ubuntu-desktop
-python3 scripts/provision_external_agent_token.py --agent deepseek-harness --device-id android --scopes research:read,render:create,render:read
-```
-
-For Hermes, add one or more `--hermes-env-file` paths so the device token is written into the Hermes profile environment automatically:
+1. Register the KB instance and Alpha-FICC entry in `scripts/lib/external_agent_instances.json`, then synchronize generated copies with `scripts/generate_agent_identity_manifest_copies.py`.
+2. Run `python3 scripts/verify_agent_identity_manifest.py --kb-registry <kb-registry>` and require 26 active, 9 retired, no diffs, and matching copies.
+3. Choose a named permission profile. Wanda uses `wanda-bot`; Antigravity uses `antigravity-reader`. Agent-created watch policies are always `draft`.
+4. On the target device, keep `ALPHA_FICC_AUTH_SERVER_SSH` set to a host-key-verified SSH alias and preview enrollment:
 
 ```bash
-python3 scripts/provision_external_agent_token.py --agent hermes --device-id ubuntu-desktop \
-  --hermes-env-file ~/.hermes/profiles/codex/.env \
-  --hermes-env-file ~/.alpha-ficc/agent.env
+uv run python scripts/agent_credentials.py enroll \
+  --agent wanda --device-id finance-omarchy-desktop
 ```
 
-5. The provisioner writes a device entry into `ALPHA_FICC_AGENT_CREDENTIALS` and a local `0600` file such as `~/.alpha-ficc/pi-agent.mac.token`; never print the secret.
-6. Pass `ALPHA_FICC_AGENT_CREDENTIALS` through `docker-compose.alpha.yml` and the production server `.env`.
-7. Install the Skill helper for that Agent and use `--agent <id> --device-id <device>` so the helper sends `X-Alpha-FICC-Device` and selects the device token file.
-8. Rebuild/restart API.
-9. Verify context read, chart action, ledger, render job if needed, V4, and V5.
+5. After explicit approval, add `--apply`. The tool creates a 48-byte random token in a device-local `0600` file such as `~/.alpha-ficc/wanda.finance-omarchy-desktop.token`, writes only its SHA-256 digest through the locked server file update, probes `/api/agent-identity/whoami`, and never prints the token or digest. The old environment-file provisioners are disabled.
+6. Rotation adds a new key with a 24-hour overlap, verifies the new key, and revokes the old key only after verification. Revoke one instance, one Agent/device, or one host with `uv run python scripts/agent_credentials.py revoke ... --apply`.
+7. Install the Skill for that Agent/device:
+
+```bash
+python3 scripts/install_alpha_ficc_terminal_skill.py \
+  --agent wanda --device-id finance-omarchy-desktop --skip-codex-install
+```
+
+8. Set `ALPHA_FICC_AGENT_ID`, `ALPHA_FICC_DEVICE_ID`, and `ALPHA_FICC_TOKEN_FILE` in the Agent runtime, then run the helper `whoami` command before any business call.
+9. Verify context read, chart action, ledger, and only the V4/V5 operations allowed by the instance profile. Telegram delivery also needs `render:notify`; Wanda requires its exact sender entry and sends only to the owner's private chat with its own bot.
 10. Write a project report and Agent-KB runtime summary if this is a substantive completed task.

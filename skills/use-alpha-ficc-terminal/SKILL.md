@@ -30,9 +30,10 @@ metadata:
 
 Treat Alpha-FICC as a governed financial terminal, not as a generic web data scraper.
 
-- Use the current Agent identity (`codex`, `hermes`, `claude`, `pi-agent`, `deepseek-harness`, `reasonix`, or a newly approved Agent id) and that Agent's own scoped token.
+- Use the current registered Agent identity (`codex`, `hermes`, `claude`, `pi-agent`, `deepseek-harness`, `reasonix`, `antigravity`, or `wanda`) and that Agent's own scoped token. The helper has no default identity.
+- Resolve the active instance from `assets/external_agent_instances.json`; `credentialId = agent:deviceId` and `deviceId` is the KB `instance_id` without its family prefix.
 - Keep the Agent type identity and device credential separate: one Agent id may have multiple device-bound tokens. The device id is not a new Agent type.
-- When a device credential is bound, send `X-Alpha-FICC-Device: <device-id>`. Never reuse one device token on another device.
+- For a device credential, send `X-Alpha-FICC-Device: <device-id>`. Never omit the device header or reuse one device token on another device.
 - Do not print token values, token lengths, token hashes, prefixes, passwords, cookies, or admin/operator credentials.
 - Treat `/Users/lynch5mo/Work Documents/LLM/agent-kb` as the only valid macOS Agent-KB repository. Never use quarantined or stale copies.
 - For financial research that needs internal knowledge, retrieve relevant Agent-KB sources and connect claims to an observation model. Ordinary chart operations and connectivity diagnosis do not require this research loop.
@@ -46,43 +47,43 @@ Treat Alpha-FICC as a governed financial terminal, not as a generic web data scr
 - Do not call `GET /api/terminal-chart-actions/pending` during normal Agent work. It drains the browser queue.
 - Use real `workspaceId`, `pageInstanceId`, and `panelId` from current context or applied ledger results. Do not hardcode panel ids.
 - Agent-created proposals are allowed where scoped; accept/reject governance actions remain operator/admin decisions.
+- Agent-created model watch policies are forced to `draft`. Only a user or operator/admin may activate, pause, resume, or disable them.
+- Telegram notification requires `render:notify`. Without it, a render request defaults to artifact-only; an explicit notification request returns `403`. Delivery uses the authenticated credential: `hermes:mac` uses Hermes, and each Wanda credential uses its own bot in a private chat with the owner. Missing or invalid Wanda sender configuration fails closed and never falls back to Hermes. Other Agents are denied Telegram daily-digest delivery.
 - Any custom HTTP client must send an explicit `User-Agent`. Python `urllib` default UA is blocked by Cloudflare with `error code: 1010`.
 - Record separately whether an image was rendered, downloaded and delivered into the current chat. A download means a valid local file exists; `imageDelivery=not_attempted` means the host still has to attach it.
 - Treat `renderSnapshotRef` as the only proof of a reproducible current chart. A non-empty reference is not enough: the snapshot must carry full points, the real workspace, panels and the actual display environment.
 
 ## Local Token Files
 
-The Skill helper auto-discovers the current Agent's local token file when `--token-file` is omitted:
+The new credential flow writes one device-local `0600` file per active instance:
 
 ```text
-~/.alpha-ficc/codex-agent.token
-~/.alpha-ficc/claude-agent.token
-~/.alpha-ficc/pi-agent.token
-~/.alpha-ficc/deepseek-harness.token
-~/.alpha-ficc/reasonix.token
+~/.alpha-ficc/codex.mac.token
+~/.alpha-ficc/wanda.finance-omarchy-desktop.token
+~/.alpha-ficc/antigravity.mac.token
 ```
 
-For device-bound credentials, prefer the device-specific file before the Agent-level fallback:
+Set `ALPHA_FICC_AGENT_ID` and either `ALPHA_FICC_DEVICE_ID` or `ALPHA_FICC_TOKEN_FILE`, or pass `--agent` and `--device-id`. When exactly one `<agent>.*.token` file exists, the helper infers its device id. When more than one exists and no device id is given, it stops with an ambiguity error and never falls back to an Agent-level token.
 
-```text
-~/.alpha-ficc/deepseek-harness.mac.token
-~/.alpha-ficc/deepseek-harness.android.token
+Run `whoami` after installation to confirm the exact instance and effective scopes:
+
+```bash
+python3 skills/use-alpha-ficc-terminal/scripts/alpha_ficc_terminal.py \
+  --agent wanda --device-id finance-omarchy-desktop whoami
 ```
 
-When no device id is supplied and exactly one device-specific file exists, the helper selects it automatically. Pass `--device-id` explicitly when more than one device credential is present.
-
-Hermes continues to use its existing `ALPHA_FICC_HERMES_AGENT_TOKEN` environment. Never print token values, token lengths, prefixes, or hashes.
+The six legacy `ALPHA_FICC_<AGENT>_AGENT_TOKEN` variables remain compatibility-only during R1 (`ALPHA_FICC_AGENT_LEGACY_AUTH=allow`). Antigravity and Wanda do not use those variables. Never print token values, token lengths, prefixes, hashes, or digests.
 
 ## Workflow
 
 只执行当前目标需要的步骤。普通终端动作不自动附加知识库研究或写入；读取资料不授权 pull、归档、提交或推送。相同会话中环境未变的健康结果可以复用，图表或图片结果仍按实际 actionId 或 jobId 核验。
 
 1. Establish base URL and identity.
-   Use `ALPHA_FICC_API_BASE_URL` or `ALPHA_FICC_BASE_URL`, and set `ALPHA_FICC_DEVICE_ID` when this device has its own credential. Server-local API usually uses `http://127.0.0.1:8001`; web proxy bases often end with `/api`, such as `https://alpha-ficc.lynch5mo.xyz/api` or `http://192.168.10.33:5174/api`.
+   Use `ALPHA_FICC_API_BASE_URL` or `ALPHA_FICC_BASE_URL`, and set both `ALPHA_FICC_AGENT_ID` and `ALPHA_FICC_DEVICE_ID` (or `ALPHA_FICC_TOKEN_FILE`). Server-local API usually uses `http://127.0.0.1:8001`; web proxy bases often end with `/api`, such as `https://alpha-ficc.lynch5mo.xyz/api` or `http://192.168.10.33:5174/api`. Verify identity first with `whoami`.
 
 2. Run a non-secret health check.
    ```bash
-   python3 skills/use-alpha-ficc-terminal/scripts/alpha_ficc_terminal.py --agent codex health
+   python3 skills/use-alpha-ficc-terminal/scripts/alpha_ficc_terminal.py --agent codex --device-id mac health
    ```
 
 3. Retrieve relevant internal knowledge when the requested financial research or observation-model construction needs it. Ordinary chart reads, image export and network diagnosis skip this step.
@@ -95,12 +96,12 @@ Hermes continues to use its existing `ALPHA_FICC_HERMES_AGENT_TOKEN` environment
 
 4. Read the current chart context before reasoning about the user's open terminal chart.
    ```bash
-   python3 skills/use-alpha-ficc-terminal/scripts/alpha_ficc_terminal.py --agent codex context
+   python3 skills/use-alpha-ficc-terminal/scripts/alpha_ficc_terminal.py --agent codex --device-id mac context
    ```
 
 5. Fetch complete chart data from the context request when calculations need real history.
    ```bash
-   python3 skills/use-alpha-ficc-terminal/scripts/alpha_ficc_terminal.py --agent codex chart-data
+   python3 skills/use-alpha-ficc-terminal/scripts/alpha_ficc_terminal.py --agent codex --device-id mac chart-data
    ```
 
 6. Bind knowledge-derived hypotheses to terminal data and model observables.
@@ -108,7 +109,7 @@ Hermes continues to use its existing `ALPHA_FICC_HERMES_AGENT_TOKEN` environment
 
 7. Push a chart to the live `/comparison` terminal when the user wants visible terminal state changes.
    ```bash
-   python3 skills/use-alpha-ficc-terminal/scripts/alpha_ficc_terminal.py --agent codex enqueue-series \
+   python3 skills/use-alpha-ficc-terminal/scripts/alpha_ficc_terminal.py --agent codex --device-id mac enqueue-series \
      --series yfinance:USDCNH=X fred:DTWEXBGS fred:DGS10 \
      --formulas us_cn_spread \
      --window 3Y \
@@ -121,7 +122,7 @@ Hermes continues to use its existing `ALPHA_FICC_HERMES_AGENT_TOKEN` environment
 
 8. Poll the ledger by `actionId` until the terminal result is clear.
    ```bash
-   python3 skills/use-alpha-ficc-terminal/scripts/alpha_ficc_terminal.py --agent codex action <actionId>
+   python3 skills/use-alpha-ficc-terminal/scripts/alpha_ficc_terminal.py --agent codex --device-id mac action <actionId>
    ```
    A successful live terminal path is `queued -> delivered -> applied`. If it stays `queued`, the web page probably is not consuming the queue.
 
@@ -130,7 +131,7 @@ Hermes continues to use its existing `ALPHA_FICC_HERMES_AGENT_TOKEN` environment
 
 10. 取图与生成图统一使用 `chart-image`。它创建静默任务、等待、验证并下载 PNG；默认要求原有图表导出，拒绝简化降级。来源选择与完整命令见第 5A 节。只有用户明确接受简化图时才使用 `--allow-fallback` 或 `--mode chart`。
 
-11. 将下载的真实 PNG 交给当前聊天宿主附图。CLI 的 `ok=true` 只表示下载成功，`imageDelivery` 初始为 `not_attempted`。本机 Codex 使用绝对 `localPath` 嵌入；远端或手机宿主上传真实附件。Hermes 的 Telegram 发送入口和回执仅供其自己的身份使用，下载路径或需要鉴权的 URL 不能代替实际图片交付。
+11. 将下载的真实 PNG 交给当前聊天宿主附图。CLI 的 `ok=true` 只表示下载成功，`imageDelivery` 初始为 `not_attempted`。本机 Codex 使用绝对 `localPath` 嵌入；远端或手机宿主上传真实附件。终端 Telegram 发送按认证凭证选择发送者：Hermes 和三个 Wanda 各用对应机器人，其他 Agent 不得外发；下载路径或需要鉴权的 URL 不能代替实际图片交付。
 
 ## References
 

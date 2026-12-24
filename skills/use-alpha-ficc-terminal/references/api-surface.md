@@ -16,25 +16,22 @@ The helper script accepts either style. If the base ends with `/api`, pass endpo
 
 | Caller | Headers |
 | --- | --- |
-| External Agent | `Authorization: Bearer <agent-token>` plus `X-Alpha-FICC-Agent: <agent-id>`; add `X-Alpha-FICC-Device: <device-id>` for device-bound credentials |
+| External Agent | `Authorization: Bearer <agent-token>` plus both `X-Alpha-FICC-Agent: <agent-id>` and `X-Alpha-FICC-Device: <device-id>` for new file credentials |
 | Browser/user | login token or web session |
 
-Token environment variables:
+Credential storage:
 
 ```text
-ALPHA_FICC_CODEX_AGENT_TOKEN
-ALPHA_FICC_HERMES_AGENT_TOKEN
-ALPHA_FICC_CLAUDE_AGENT_TOKEN
-ALPHA_FICC_PI_AGENT_TOKEN
-ALPHA_FICC_DEEPSEEK_HARNESS_AGENT_TOKEN
-ALPHA_FICC_REASONIX_AGENT_TOKEN
-ALPHA_FICC_AGENT_CREDENTIALS
-ALPHA_FICC_<NEW_AGENT>_AGENT_TOKEN
-ALPHA_FICC_AGENT_TOKEN
-ALPHA_FICC_TOKEN_FILE
+device-local token:       ~/.alpha-ficc/<agent>.<deviceId>.token  (0600)
+server digest-only file:  ALPHA_FICC_AGENT_CREDENTIALS_FILE
+hot-reload interval:      at most once every 2 seconds
+phase switches:           ALPHA_FICC_AGENT_LEGACY_AUTH=allow|deny
+                          ALPHA_FICC_AGENT_SCOPE_ENFORCEMENT=audit|enforce
 ```
 
-Never print token values or derived token fingerprints.
+The six old `ALPHA_FICC_<AGENT>_AGENT_TOKEN` variables and `ALPHA_FICC_AGENT_CREDENTIALS` are compatibility-only during R1. New Antigravity and Wanda credentials use the digest file. Never print token values, digests, or digest fragments.
+
+`GET /api/agent-identity/whoami` authenticates the caller without reading business data and returns `agent`, `deviceId`, `instanceId`, `credentialId`, effective `scopes`, `legacy`, `telegramSender`, and `telegramSenderConfigured`.
 
 ## Current Context And Data
 
@@ -125,11 +122,13 @@ operation must use a distinct action.
 
 | Capability | Endpoint | Auth | Notes |
 | --- | --- | --- | --- |
-| Create render job | `POST /api/agent-render-jobs` | external Agent token | Use when browser terminal is offline or mobile output is needed. Set `delivery.notify=false` or top-level `sendTelegram=false` for silent rendering. Response includes `chartSummary`. |
+| Create render job | `POST /api/agent-render-jobs` | external Agent token | Requires `render:create`. Without `render:notify`, delivery is suppressed to artifact-only; an explicit notification request returns 403. Delivery uses the authenticated credential. Wanda missing/invalid sender config returns `send_failed` while keeping the artifact; Hermes preserves its rendered-without-config behavior. |
 | Get render job | `GET /api/agent-render-jobs/{jobId}` | user or Agent | Inspect status/artifacts. |
 | Download PNG | `GET /api/agent-render-jobs/{jobId}/artifact?kind=terminal|chart` | user or Agent | Protected artifact API. `fallback` is accepted as a compatibility alias for `chart`. |
-| Telegram send artifact | `POST /api/telegram/send-artifact` | Hermes token | Hermes-only retry/send. |
-| Delivery result | `POST /api/agent-render-jobs/{jobId}/delivery-result` | Hermes token | Local relay feedback. |
+| Telegram send artifact | `POST /api/telegram/send-artifact` | Hermes or Wanda token with `render:notify` | Resend only a job owned by the exact authenticated `credentialId`; cross-identity attempts return 403 `TELEGRAM_SENDER_MISMATCH`. |
+| Delivery result | `POST /api/agent-render-jobs/{jobId}/delivery-result` | Hermes token with `render:notify` | Local relay feedback for a Hermes-owned job; Hermes cannot write back a Wanda job. |
+
+Telegram sender identity is fixed by the server-side credential: `hermes:mac` uses Hermes, and each of the three Wanda `credentialId`s uses its exact same-name entry in `telegram_senders.json` and a private chat with the owner. Request-body `agent`, `source`, or `credentialId` cannot override it. A missing/corrupt/duplicate Wanda config fails closed and never falls back to Hermes. Explicit negative signals (`sendTelegram=false`, `delivery.notify=false`, `delivery.sendTelegram=false`, or `artifactOnly`) override `delivery.channel=telegram`.
 
 ### 当前图完整快照与 chart-image
 
@@ -200,12 +199,12 @@ CLI 成功 JSON 返回 jobId、来源、保真度、localPath、verification 与
 
 | Capability | Endpoint | Auth |
 | --- | --- | --- |
-| Watch policy | `POST/GET /api/model-watch-policies` | user or Agent depending route |
-| Evaluate policy | `POST /api/model-watch-policies/{policyId}/evaluate` | Agent supported |
-| Run plan execute/cancel | `POST /api/autonomous-run-plans/{runPlanId}/execute|cancel` | Agent supported; cancel-own boundary |
+| Watch policy | `POST/GET /api/model-watch-policies` | Agent create requires `v5:policy:create` and is always forced to `draft`; GET requires `research:read` |
+| Evaluate policy | `POST /api/model-watch-policies/{policyId}/evaluate` | Agent requires `v5:policy:evaluate`; pause/resume/disable/activate is operator/admin only |
+| Run plan execute/cancel | `POST /api/autonomous-run-plans/{runPlanId}/execute|cancel` | execute/replay require matching V5 scopes; cancel checks exact `createdByCredentialId` and falls back to family only for legacy rows |
 | Replay run | `POST /api/autonomous-runs/{autonomousRunId}/replay` | Agent supported |
 | Health recompute | `POST /api/model-health-scores/recompute` | Agent supported |
-| Digest create/send | `POST /api/research-daily-digests`, `POST /api/research-daily-digests/{digestId}/send` | Agent supported |
+| Digest create/send | `POST /api/research-daily-digests`, `POST /api/research-daily-digests/{digestId}/send` | create needs `v5:digest:create`; Telegram send needs `v5:digest:send`. Telegram delivery is allowed only for Hermes and Wanda credentials (or the Hermes web-user path); other Agents get 403 when `telegram` is not false. `telegram=false` keeps web-only delivery. |
 | Promotion proposal | `POST /api/knowledge-promotion-proposals` | Agent supported |
 | Accept/reject promotion | `POST /api/knowledge-promotion-proposals/{id}/accept|reject` | operator/admin only |
 | Scheduler tick | `POST /api/research-os/scheduler/tick` | scoped Agent allowed only with bounded `limit <= 1` |

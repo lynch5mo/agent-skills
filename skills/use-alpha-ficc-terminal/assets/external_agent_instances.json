@@ -1,0 +1,546 @@
+{
+  "schemaVersion": "alpha-ficc-external-agent-instances-v1",
+  "agents": [
+    {
+      "agent": "codex",
+      "label": "Codex",
+      "aliases": [
+        "openai",
+        "gpt"
+      ]
+    },
+    {
+      "agent": "hermes",
+      "label": "Hermes",
+      "aliases": [
+        "hermes"
+      ]
+    },
+    {
+      "agent": "claude",
+      "label": "Claude Code",
+      "aliases": [
+        "claude",
+        "cloud",
+        "anthropic"
+      ]
+    },
+    {
+      "agent": "pi-agent",
+      "label": "Pi Agent",
+      "aliases": [
+        "pi-agent",
+        "piagent",
+        "pi"
+      ]
+    },
+    {
+      "agent": "deepseek-harness",
+      "label": "DeepSeek Harness",
+      "aliases": [
+        "deepseek-harness",
+        "deepseekharness",
+        "deepseek",
+        "dsh"
+      ]
+    },
+    {
+      "agent": "reasonix",
+      "label": "Reasonix",
+      "aliases": [
+        "reasonix"
+      ]
+    },
+    {
+      "agent": "antigravity",
+      "label": "Antigravity",
+      "aliases": [
+        "antigravity"
+      ]
+    },
+    {
+      "agent": "wanda",
+      "label": "Wanda",
+      "aliases": [
+        "wanda"
+      ]
+    }
+  ],
+  "permissionProfiles": {
+    "analyst": [
+      "research:read",
+      "research:write",
+      "research:propose_revision",
+      "research:run",
+      "research:validate",
+      "render:create",
+      "render:read",
+      "terminal:chart:write"
+    ],
+    "analyst-v5": [
+      "research:read",
+      "research:write",
+      "research:propose_revision",
+      "research:run",
+      "research:validate",
+      "render:create",
+      "render:read",
+      "terminal:chart:write",
+      "v5:policy:create",
+      "v5:policy:evaluate",
+      "v5:scheduler:tick",
+      "v5:run:execute",
+      "v5:run:replay",
+      "v5:run:cancel-own",
+      "v5:health:recompute",
+      "v5:digest:create",
+      "v5:promotion:create"
+    ],
+    "analyst-v5-sender": [
+      "research:read",
+      "research:write",
+      "research:propose_revision",
+      "research:run",
+      "research:validate",
+      "render:create",
+      "render:read",
+      "render:notify",
+      "terminal:chart:write",
+      "v5:policy:create",
+      "v5:policy:evaluate",
+      "v5:scheduler:tick",
+      "v5:run:execute",
+      "v5:run:replay",
+      "v5:run:cancel-own",
+      "v5:health:recompute",
+      "v5:digest:create",
+      "v5:digest:send",
+      "v5:promotion:create"
+    ],
+    "finance-bot": [
+      "research:read",
+      "research:write",
+      "research:propose_revision",
+      "render:create",
+      "render:read",
+      "terminal:chart:write"
+    ],
+    "companion": [
+      "research:read",
+      "render:create",
+      "render:read",
+      "terminal:chart:write"
+    ],
+    "reader": [
+      "research:read",
+      "render:create",
+      "render:read"
+    ],
+    "antigravity-reader": [
+      "research:read",
+      "render:create",
+      "render:read",
+      "terminal:chart:write"
+    ],
+    "wanda-bot": [
+      "research:read",
+      "research:write",
+      "research:propose_revision",
+      "render:create",
+      "render:read",
+      "terminal:chart:write",
+      "render:notify",
+      "v5:digest:create",
+      "v5:digest:send"
+    ]
+  },
+  "instances": [
+    {
+      "instanceId": "pi-omarchy-desktop",
+      "agent": "pi-agent",
+      "deviceId": "omarchy-desktop",
+      "credentialId": "pi-agent:omarchy-desktop",
+      "host": "hub",
+      "role": "desktop",
+      "status": "active",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "codex-omarchy-desktop",
+      "agent": "codex",
+      "deviceId": "omarchy-desktop",
+      "credentialId": "codex:omarchy-desktop",
+      "host": "hub",
+      "role": "desktop",
+      "status": "active",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "deepseek-harness-omarchy-desktop",
+      "agent": "deepseek-harness",
+      "deviceId": "omarchy-desktop",
+      "credentialId": "deepseek-harness:omarchy-desktop",
+      "host": "hub",
+      "role": "desktop",
+      "status": "active",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "wanda-default-omarchy-desktop",
+      "agent": "wanda",
+      "deviceId": "default-omarchy-desktop",
+      "credentialId": "wanda:default-omarchy-desktop",
+      "host": "hub",
+      "role": "bot",
+      "status": "active",
+      "scopeProfile": "wanda-bot",
+      "aliases": []
+    },
+    {
+      "instanceId": "wanda-finance-omarchy-desktop",
+      "agent": "wanda",
+      "deviceId": "finance-omarchy-desktop",
+      "credentialId": "wanda:finance-omarchy-desktop",
+      "host": "hub",
+      "role": "bot",
+      "status": "active",
+      "scopeProfile": "wanda-bot",
+      "aliases": []
+    },
+    {
+      "instanceId": "wanda-writing-omarchy-desktop",
+      "agent": "wanda",
+      "deviceId": "writing-omarchy-desktop",
+      "credentialId": "wanda:writing-omarchy-desktop",
+      "host": "hub",
+      "role": "bot",
+      "status": "active",
+      "scopeProfile": "wanda-bot",
+      "aliases": []
+    },
+    {
+      "instanceId": "hermes-mac",
+      "agent": "hermes",
+      "deviceId": "mac",
+      "credentialId": "hermes:mac",
+      "host": "mac",
+      "role": "desktop",
+      "status": "active",
+      "scopeProfile": "analyst-v5-sender",
+      "aliases": []
+    },
+    {
+      "instanceId": "codex-mac",
+      "agent": "codex",
+      "deviceId": "mac",
+      "credentialId": "codex:mac",
+      "host": "mac",
+      "role": "desktop",
+      "status": "active",
+      "scopeProfile": "analyst-v5",
+      "aliases": []
+    },
+    {
+      "instanceId": "claude-code-mac",
+      "agent": "claude",
+      "deviceId": "mac",
+      "credentialId": "claude:mac",
+      "host": "mac",
+      "role": "desktop",
+      "status": "active",
+      "scopeProfile": "analyst-v5",
+      "aliases": []
+    },
+    {
+      "instanceId": "pi-mac",
+      "agent": "pi-agent",
+      "deviceId": "mac",
+      "credentialId": "pi-agent:mac",
+      "host": "mac",
+      "role": "desktop",
+      "status": "active",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "deepseek-harness-mac",
+      "agent": "deepseek-harness",
+      "deviceId": "mac",
+      "credentialId": "deepseek-harness:mac",
+      "host": "mac",
+      "role": "desktop",
+      "status": "active",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "antigravity-mac",
+      "agent": "antigravity",
+      "deviceId": "mac",
+      "credentialId": "antigravity:mac",
+      "host": "mac",
+      "role": "desktop",
+      "status": "active",
+      "scopeProfile": "antigravity-reader",
+      "aliases": []
+    },
+    {
+      "instanceId": "hermes-omarchy",
+      "agent": "hermes",
+      "deviceId": "omarchy",
+      "credentialId": "hermes:omarchy",
+      "host": "omarchy",
+      "role": "desktop",
+      "status": "active",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "codex-omarchy",
+      "agent": "codex",
+      "deviceId": "omarchy",
+      "credentialId": "codex:omarchy",
+      "host": "omarchy",
+      "role": "desktop",
+      "status": "active",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "reasonix-omarchy",
+      "agent": "reasonix",
+      "deviceId": "omarchy",
+      "credentialId": "reasonix:omarchy",
+      "host": "omarchy",
+      "role": "desktop",
+      "status": "active",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "pi-omarchy",
+      "agent": "pi-agent",
+      "deviceId": "omarchy",
+      "credentialId": "pi-agent:omarchy",
+      "host": "omarchy",
+      "role": "desktop",
+      "status": "active",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "deepseek-harness-omarchy",
+      "agent": "deepseek-harness",
+      "deviceId": "omarchy",
+      "credentialId": "deepseek-harness:omarchy",
+      "host": "omarchy",
+      "role": "desktop",
+      "status": "active",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "antigravity-omarchy",
+      "agent": "antigravity",
+      "deviceId": "omarchy",
+      "credentialId": "antigravity:omarchy",
+      "host": "omarchy",
+      "role": "desktop",
+      "status": "active",
+      "scopeProfile": "antigravity-reader",
+      "aliases": []
+    },
+    {
+      "instanceId": "hermes-ubuntu-ai-studio",
+      "agent": "hermes",
+      "deviceId": "ubuntu-ai-studio",
+      "credentialId": "hermes:ubuntu-ai-studio",
+      "host": "ai-studio",
+      "role": "desktop",
+      "status": "active",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "codex-ubuntu-ai-studio",
+      "agent": "codex",
+      "deviceId": "ubuntu-ai-studio",
+      "credentialId": "codex:ubuntu-ai-studio",
+      "host": "ai-studio",
+      "role": "desktop",
+      "status": "active",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "reasonix-ubuntu-ai-studio",
+      "agent": "reasonix",
+      "deviceId": "ubuntu-ai-studio",
+      "credentialId": "reasonix:ubuntu-ai-studio",
+      "host": "ai-studio",
+      "role": "desktop",
+      "status": "active",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "pi-ubuntu-ai-studio",
+      "agent": "pi-agent",
+      "deviceId": "ubuntu-ai-studio",
+      "credentialId": "pi-agent:ubuntu-ai-studio",
+      "host": "ai-studio",
+      "role": "desktop",
+      "status": "active",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "deepseek-harness-ubuntu-ai-studio",
+      "agent": "deepseek-harness",
+      "deviceId": "ubuntu-ai-studio",
+      "credentialId": "deepseek-harness:ubuntu-ai-studio",
+      "host": "ai-studio",
+      "role": "desktop",
+      "status": "active",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "antigravity-ubuntu-ai-studio",
+      "agent": "antigravity",
+      "deviceId": "ubuntu-ai-studio",
+      "credentialId": "antigravity:ubuntu-ai-studio",
+      "host": "ai-studio",
+      "role": "desktop",
+      "status": "active",
+      "scopeProfile": "antigravity-reader",
+      "aliases": []
+    },
+    {
+      "instanceId": "hermes-vivo-mobile",
+      "agent": "hermes",
+      "deviceId": "vivo-mobile",
+      "credentialId": "hermes:vivo-mobile",
+      "host": "mobile",
+      "role": "mobile",
+      "status": "active",
+      "scopeProfile": "companion",
+      "aliases": []
+    },
+    {
+      "instanceId": "deepseek-harness-android-mobile",
+      "agent": "deepseek-harness",
+      "deviceId": "android-mobile",
+      "credentialId": "deepseek-harness:android-mobile",
+      "host": "mobile",
+      "role": "mobile",
+      "status": "active",
+      "scopeProfile": "companion",
+      "aliases": [
+        "android"
+      ]
+    },
+    {
+      "instanceId": "hermes-ubuntu-desktop",
+      "agent": "hermes",
+      "deviceId": "ubuntu-desktop",
+      "credentialId": "hermes:ubuntu-desktop",
+      "host": "retired",
+      "role": "desktop",
+      "status": "retired",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "codex-ubuntu-desktop",
+      "agent": "codex",
+      "deviceId": "ubuntu-desktop",
+      "credentialId": "codex:ubuntu-desktop",
+      "host": "retired",
+      "role": "desktop",
+      "status": "retired",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "claude-code-ubuntu-desktop",
+      "agent": "claude",
+      "deviceId": "ubuntu-desktop",
+      "credentialId": "claude:ubuntu-desktop",
+      "host": "retired",
+      "role": "desktop",
+      "status": "retired",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "claude-code-ubuntu-ai-studio",
+      "agent": "claude",
+      "deviceId": "ubuntu-ai-studio",
+      "credentialId": "claude:ubuntu-ai-studio",
+      "host": "retired",
+      "role": "desktop",
+      "status": "retired",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "claude-code-omarchy",
+      "agent": "claude",
+      "deviceId": "omarchy",
+      "credentialId": "claude:omarchy",
+      "host": "retired",
+      "role": "desktop",
+      "status": "retired",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "reasonix-ubuntu-desktop",
+      "agent": "reasonix",
+      "deviceId": "ubuntu-desktop",
+      "credentialId": "reasonix:ubuntu-desktop",
+      "host": "retired",
+      "role": "desktop",
+      "status": "retired",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "pi-ubuntu-desktop",
+      "agent": "pi-agent",
+      "deviceId": "ubuntu-desktop",
+      "credentialId": "pi-agent:ubuntu-desktop",
+      "host": "retired",
+      "role": "desktop",
+      "status": "retired",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "deepseek-harness-ubuntu-desktop",
+      "agent": "deepseek-harness",
+      "deviceId": "ubuntu-desktop",
+      "credentialId": "deepseek-harness:ubuntu-desktop",
+      "host": "retired",
+      "role": "desktop",
+      "status": "retired",
+      "scopeProfile": "analyst",
+      "aliases": []
+    },
+    {
+      "instanceId": "antigravity-ubuntu-desktop",
+      "agent": "antigravity",
+      "deviceId": "ubuntu-desktop",
+      "credentialId": "antigravity:ubuntu-desktop",
+      "host": "retired",
+      "role": "desktop",
+      "status": "retired",
+      "scopeProfile": "antigravity-reader",
+      "aliases": []
+    }
+  ]
+}

@@ -60,10 +60,29 @@ Meaning: missing or mismatched Agent token.
 
 Fix:
 
-- Check that the current Agent id matches the token environment variable.
-- Use `ALPHA_FICC_<AGENT>_AGENT_TOKEN`, `ALPHA_FICC_AGENT_TOKEN`, or `ALPHA_FICC_TOKEN_FILE`.
+- Check that `--agent` or `ALPHA_FICC_AGENT_ID` is set; the helper no longer defaults to `codex`.
+- Prefer the device-local token file with `--device-id` or `ALPHA_FICC_DEVICE_ID`.
+- The legacy `ALPHA_FICC_<AGENT>_AGENT_TOKEN` path works only while `ALPHA_FICC_AGENT_LEGACY_AUTH=allow`.
 - Do not print or paste token material.
 - Do not switch to an operator/admin token.
+
+## `AGENT_DEVICE_MISMATCH` Or `AGENT_DEVICE_REQUIRED`
+
+The token is bound to one `credentialId = agent:deviceId`. New file credentials require both `X-Alpha-FICC-Agent` and `X-Alpha-FICC-Device`.
+
+Fix:
+
+- Confirm the manifest's `instanceId`, `agent`, and `deviceId`.
+- Pass `--device-id` or set `ALPHA_FICC_DEVICE_ID`.
+- If multiple `<agent>.*.token` files exist, the helper deliberately stops instead of guessing or falling back to an Agent-level token.
+
+## `AGENT_INSTANCE_NOT_ACTIVE`
+
+The credential names a retired or unregistered instance. Do not create a replacement alias in production. Check `scripts/lib/external_agent_instances.json`, run `verify_agent_identity_manifest.py`, and enroll only an active KB instance from the target device.
+
+## Credential File Degraded
+
+`GET /api/health` reports `agentAuth.credentialStore.degraded=true` when the digest file cannot be parsed. The API keeps the last valid snapshot; a bad startup file yields no device credentials. Validate the file and atomic replacement on the server, then confirm recovery. Never paste its digests into chat or logs.
 
 ## `AGENT_SCOPE_REQUIRED`
 
@@ -76,6 +95,17 @@ Fix:
 - Do not elevate the Agent to operator/admin.
 
 The current external Agent helper preserves `details.requiredScope`; do not infer the missing scope from just the string `agent_scope_required`.
+
+## Telegram Sender Errors
+
+Telegram delivery uses the authenticated credential, not request-body identity fields:
+
+- `TELEGRAM_SENDER_NOT_CONFIGURED`: the Wanda `credentialId` has no sender entry. Run `scripts/telegram_senders.py check`; do not switch to a Hermes token.
+- `TELEGRAM_SENDER_INVALID`: the sender file is corrupt, has incomplete/invalid fields, uses a non-positive/group `chatId` instead of a private chat ID, contains an unknown Wanda id, reuses a token, or equals the Hermes token. Validate the 0600 file and rerun `push` from the Mac.
+- `TELEGRAM_SENDER_MISMATCH`: `send-artifact` or `delivery-result` targets a job owned by another `credentialId`. Use the identity that created the job; Hermes cannot write back Wanda jobs.
+- `TELEGRAM_API_ERROR`: Telegram rejected or the network failed. Inspect the safe HTTP status/error code; never print a token, full chat id, or request URL.
+
+Each Wanda bot sends only to the owner's private chat with that exact bot. Missing configuration never falls back to Hermes. A rendered Wanda artifact remains available even when delivery records `send_failed`; after fixing the sender file, retry the same `jobId` without restarting the API.
 
 ## Public Base URL Fails But Server-Local Works
 
@@ -100,7 +130,7 @@ Fix:
 
 ## V5 Digest Is `send_failed`
 
-If `failureReason` is present, this can still be a valid, traceable delivery failure. Report `send_failed + failureReason` rather than treating the whole Research OS run as failed.
+If `failureReason` is present, this can still be a valid, traceable delivery failure. Report `send_failed + failureReason` rather than treating the whole Research OS run as failed. Telegram digest delivery requires `v5:digest:send` and is restricted to Hermes and Wanda; other Agents get 403 when `telegram` is enabled. Use `telegram=false` for web-only delivery.
 
 ## V4 Smoke Times Out At 20 Seconds
 

@@ -32,12 +32,15 @@ CHART_IMAGE_CHART_MODE = "chart"
 ALLOWED_RENDER_REQUEST_ENDPOINTS = {"/api/agent-render-jobs"}
 
 AGENT_ALIASES = {
-    "codex": ("codex", "openai", "gpt"),
-    "hermes": ("hermes",),
-    "claude": ("claude", "cloud", "anthropic"),
-    "pi-agent": ("pi-agent", "piagent", "pi"),
-    "deepseek-harness": ("deepseek-harness", "deepseekharness", "deepseek", "dsh"),
-    "reasonix": ("reasonix",),
+    str(item.get("agent") or ""): tuple(
+        str(alias)
+        for alias in [item.get("agent"), *(item.get("aliases") or [])]
+        if str(alias or "")
+    )
+    for item in json.loads(
+        (Path(__file__).resolve().parents[1] / "assets" / "external_agent_instances.json").read_text(encoding="utf-8")
+    ).get("agents", [])
+    if isinstance(item, dict) and item.get("agent")
 }
 AGENT_TOKEN_ENV = {
     "codex": "ALPHA_FICC_CODEX_AGENT_TOKEN",
@@ -108,21 +111,28 @@ def _normalize_agent_id(agent: str) -> str:
         return ""
     compact = "".join(ch for ch in text if ch.isalnum())
     for canonical, aliases in AGENT_ALIASES.items():
-        if text in aliases or compact in {alias.replace("-", "") for alias in aliases}:
+        if text in aliases or compact in {"".join(ch for ch in alias if ch.isalnum()) for alias in aliases}:
             return canonical
-    return text
+    for canonical, aliases in AGENT_ALIASES.items():
+        for alias in aliases:
+            if len(alias) >= 4 and alias in text:
+                return canonical
+    return ""
 
 
 def _canonical_agent(agent: str) -> str:
-    return _normalize_agent_id(agent) or "codex"
+    normalized = _normalize_agent_id(agent)
+    if not normalized:
+        raise TerminalError(
+            "Missing or unknown Agent identity. Pass --agent or set ALPHA_FICC_AGENT_ID; "
+            "the helper no longer assumes codex."
+        )
+    return normalized
 
 
 def _agent_env_key(agent: str) -> str:
     normalized = _normalize_agent_id(agent)
-    if normalized in AGENT_TOKEN_ENV:
-        return AGENT_TOKEN_ENV[normalized]
-    fallback = "".join(ch if ch.isalnum() else "_" for ch in normalized.upper()).strip("_")
-    return f"ALPHA_FICC_{fallback}_AGENT_TOKEN"
+    return AGENT_TOKEN_ENV.get(normalized, "")
 
 
 def _default_token_paths(agent: str, device_id: str = "") -> list[Path]:
@@ -130,15 +140,15 @@ def _default_token_paths(agent: str, device_id: str = "") -> list[Path]:
     home = Path.home()
     paths: list[Path] = []
     if device_id:
-        paths.append(home / ".alpha-ficc" / f"{canonical}.{device_id}.token")
-    else:
-        device_files = sorted((home / ".alpha-ficc").glob(f"{canonical}.*.token"))
-        if len(device_files) == 1:
-            paths.append(device_files[0])
-    paths.extend([
-        home / ".alpha-ficc" / f"{canonical}.token",
-        home / ".alpha-ficc" / f"{canonical}-agent.token",
-    ])
+        return [home / ".alpha-ficc" / f"{canonical}.{device_id}.token"]
+    device_files = sorted((home / ".alpha-ficc").glob(f"{canonical}.*.token"))
+    if len(device_files) > 1:
+        raise TerminalError(
+            f"Multiple device token files exist for {canonical}. Pass --device-id or set "
+            "ALPHA_FICC_DEVICE_ID; the helper will not fall back to another credential."
+        )
+    if len(device_files) == 1:
+        paths.append(device_files[0])
     return paths
 
 
@@ -148,6 +158,38 @@ def _device_id(args: argparse.Namespace) -> str:
         or os.environ.get("ALPHA_FICC_DEVICE_ID")
         or ""
     ).strip().lower()
+
+
+def _infer_device_from_path(agent: str, path: Path) -> str:
+    prefix = f"{agent}."
+    if not path.name.startswith(prefix) or not path.name.endswith(".token"):
+        return ""
+    return path.name[len(prefix):-len(".token")].lower()
+
+
+def _resolved_device_id(args: argparse.Namespace, agent: str) -> str:
+    explicit = _device_id(args)
+    if explicit:
+        return explicit
+    configured_token_file = str(os.environ.get("ALPHA_FICC_TOKEN_FILE", "") or "").strip()
+    if configured_token_file:
+        inferred = _infer_device_from_path(agent, Path(configured_token_file).expanduser())
+        if inferred:
+            return inferred
+    if args.token_file:
+        inferred = _infer_device_from_path(agent, Path(args.token_file).expanduser())
+        if inferred:
+            return inferred
+    home = Path.home()
+    device_files = sorted((home / ".alpha-ficc").glob(f"{agent}.*.token"))
+    if len(device_files) > 1:
+        raise TerminalError(
+            f"Ambiguous device for {agent}: {len(device_files)} device token files exist. "
+            "Pass --device-id or set ALPHA_FICC_DEVICE_ID."
+        )
+    if len(device_files) == 1:
+        return _infer_device_from_path(agent, device_files[0])
+    return ""
 
 
 def _base_url(args: argparse.Namespace) -> str:
@@ -168,8 +210,10 @@ def _url(base_url: str, endpoint: str) -> str:
 
 
 def _read_token(args: argparse.Namespace, *, required: bool) -> str:
-    agent = _canonical_agent(args.agent)
-    device_id = _device_id(args)
+    if not required and not _normalize_agent_id(args.agent or os.environ.get("ALPHA_FICC_AGENT_ID", "")):
+        return ""
+    agent = _canonical_agent(args.agent or os.environ.get("ALPHA_FICC_AGENT_ID", ""))
+    device_id = _resolved_device_id(args, agent)
     token = ""
     if args.token_file:
         explicit_path = Path(args.token_file).expanduser()
@@ -184,42 +228,45 @@ def _read_token(args: argparse.Namespace, *, required: bool) -> str:
                 break
 
         if not token:
-            token = str(os.environ.get(_agent_env_key(agent), "") or "").strip()
-
-        if not token:
             configured_agent = _normalize_agent_id(os.environ.get("ALPHA_FICC_AGENT_ID", ""))
             legacy_token_file = str(os.environ.get("ALPHA_FICC_TOKEN_FILE", "") or "").strip()
-            if legacy_token_file and (not configured_agent or configured_agent == agent):
+            if legacy_token_file and configured_agent == agent:
                 legacy_path = Path(legacy_token_file).expanduser()
                 if legacy_path.exists():
                     token = legacy_path.read_text(encoding="utf-8").strip()
+
+        if not token:
+            env_key = _agent_env_key(agent)
+            token = str(os.environ.get(env_key, "") or "").strip() if env_key else ""
 
     if not token:
         token = str(os.environ.get("ALPHA_FICC_AGENT_TOKEN", "") or "").strip()
 
     if required and not token:
         raise TerminalError(
-            "Missing Agent token. Set ALPHA_FICC_<AGENT>_AGENT_TOKEN, "
-            "ALPHA_FICC_AGENT_TOKEN, ALPHA_FICC_TOKEN_FILE, or --token-file."
+            "Missing Agent token. Enroll the instance and set ALPHA_FICC_TOKEN_FILE or --token-file; "
+            "legacy ALPHA_FICC_<AGENT>_AGENT_TOKEN remains a compatibility fallback."
         )
     return token
 
 
 def _headers(args: argparse.Namespace, *, require_token: bool, json_body: bool = False) -> dict[str, str]:
+    canonical_agent = _canonical_agent(args.agent) if require_token else (_normalize_agent_id(args.agent) or "unidentified")
+    device_id = _resolved_device_id(args, canonical_agent) if require_token else _device_id(args)
     headers = {
         "Accept": "application/json",
         "User-Agent": (
-            f"Alpha-FICC-Agent/{_canonical_agent(args.agent)}"
-            f"{('/' + _device_id(args)) if _device_id(args) else ''}"
+            f"Alpha-FICC-Agent/{canonical_agent}"
+            f"{('/' + device_id) if device_id else ''}"
             " skill/use-alpha-ficc-terminal"
         ),
     }
     token = _read_token(args, required=require_token)
     if token:
         headers["Authorization"] = f"Bearer {token}"
-        headers["X-Alpha-FICC-Agent"] = _canonical_agent(args.agent)
-        if _device_id(args):
-            headers["X-Alpha-FICC-Device"] = _device_id(args)
+        headers["X-Alpha-FICC-Agent"] = canonical_agent
+        if device_id:
+            headers["X-Alpha-FICC-Device"] = device_id
     if json_body:
         headers["Content-Type"] = "application/json"
     return headers
@@ -332,6 +379,12 @@ def cmd_health(args: argparse.Namespace) -> int:
     status, payload = _request_json(args, "GET", "/api/health", require_token=False)
     _print_json(_response_or_error(status, payload))
     return 0 if status < 400 else 1
+
+
+def cmd_whoami(args: argparse.Namespace) -> int:
+    status, payload = _request_json(args, "GET", "/api/agent-identity/whoami", require_token=True)
+    _print_json(_response_or_error(status, payload))
+    return 0 if status == 200 and payload.get("ok") is True else 1
 
 
 def _get_current_context(args: argparse.Namespace) -> tuple[int, dict[str, Any], dict[str, Any]]:
@@ -1616,7 +1669,7 @@ def cmd_kb_search(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = _AgentArgumentParser(description="Agent-safe Alpha-FICC terminal API helper.")
-    parser.add_argument("--agent", default=os.environ.get("ALPHA_FICC_AGENT_ID", "codex"), help="Agent id, e.g. codex/hermes/claude/pi-agent/deepseek-harness/reasonix.")
+    parser.add_argument("--agent", default=os.environ.get("ALPHA_FICC_AGENT_ID", ""), help="Canonical Agent id; no default is assumed.")
     parser.add_argument("--device-id", default=os.environ.get("ALPHA_FICC_DEVICE_ID", ""), help="Optional device id, e.g. mac/ubuntu-desktop/android.")
     parser.add_argument("--base-url", default="", help="API base, with or without trailing /api.")
     parser.add_argument("--token-file", default="", help="Optional file containing the Agent token.")
@@ -1625,6 +1678,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     health = sub.add_parser("health", help="GET /api/health without requiring a token.")
     health.set_defaults(func=cmd_health)
+
+    whoami = sub.add_parser("whoami", help="Verify the active Agent instance and effective scopes.")
+    whoami.set_defaults(func=cmd_whoami)
 
     context = sub.add_parser("context", help="Read current /comparison Agent-visible context.")
     context.add_argument("--raw", action="store_true", help="Print raw server JSON.")
