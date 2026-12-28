@@ -3,8 +3,8 @@ name: agent-kb-workflow
 description: "仅用于 canonical Agent-KB 中的查询、入库、对象学习、图谱策略或报告归档；普通书籍问答、阅读、翻译和转录不因题材自动触发。"
 license: MIT
 metadata:
-  version: "1.17.0"
-  requires_kb: "117917b2c348d96e9733c871ecf26a1cafeed4c3"
+  version: "1.18.0"
+  requires_kb: "c15fa6951d78262523617b1ea8a368c5c1c7906f"
   author: Hermes Agent
   platforms: [linux, macos, windows, android]
   hermes:
@@ -105,6 +105,7 @@ Read `schema/AGENT_RULES.md` and the task-relevant contract when writing Agent-K
 | `Claude` | `claude-code-ubuntu-desktop` | `ubuntu` | `retired` | `agentkb.claudeInstance` |
 | `Claude` | `claude-code-ubuntu-ai-studio` | `ubuntu` | `retired` | `agentkb.claudeInstance` |
 | `Claude` | `claude-code-omarchy` | `omarchy` | `retired` | `agentkb.claudeInstance` |
+| `Claude` | `claude-code-omarchy-desktop` | `omarchy` | `active` | `agentkb.claudeInstance` |
 | `Reasonix` | `reasonix-ubuntu-desktop` | `ubuntu` | `retired` | `agentkb.reasonixInstance` |
 | `Reasonix` | `reasonix-ubuntu-ai-studio` | `ubuntu` | `active` | `agentkb.reasonixInstance` |
 | `Reasonix` | `reasonix-omarchy` | `omarchy` | `active` | `agentkb.reasonixInstance` |
@@ -141,9 +142,9 @@ python3 ops/scripts/configure_agent_instance.py check Antigravity
 python3 ops/scripts/configure_agent_instance.py check Wanda
 ```
 
-The registry has 35 instances: 9 retired and 26 active. The seven `*-ubuntu-desktop` instances plus `claude-code-ubuntu-ai-studio` and `claude-code-omarchy` are retired: historical reports remain valid, but new bindings and writes fail. Claude Code is limited to Mac, so `claude-code-mac` is the family's only active instance (`schema/agent_report_contract.md` §2).
+The registry has 36 instances: 9 retired and 27 active. The seven `*-ubuntu-desktop` instances plus `claude-code-ubuntu-ai-studio` and `claude-code-omarchy` are retired: historical reports remain valid, but new bindings and writes fail. Claude Code is allowed on Mac (`claude-code-mac`) and on the stationary Omarchy Desktop `hub` (`claude-code-omarchy-desktop`) (`schema/agent_report_contract.md` §2).
 
-Claude Code uses the canonical family `Claude`, never `ClaudeCode`, and runs only on Mac. `claude-code-mac` is active; `claude-code-ubuntu-ai-studio` and `claude-code-omarchy` are retired. Identity lives only in that clone's `.git/config`; a new clone must bind again. Do not infer identity from hostname, username, IP, or device serial.
+Claude Code uses the canonical family `Claude`, never `ClaudeCode`, and runs on Mac and the stationary Omarchy Desktop `hub`. `claude-code-mac` and `claude-code-omarchy-desktop` are active; `claude-code-ubuntu-ai-studio` and `claude-code-omarchy` are retired. Identity lives only in that clone's `.git/config`; a new clone must bind again. Do not infer identity from hostname, username, IP, or device serial.
 
 Pi uses the canonical family `Pi`. Active instance ids are `pi-mac`, `pi-ubuntu-ai-studio`, `pi-omarchy`, and `pi-omarchy-desktop`; `pi-ubuntu-desktop` is retired. Each active instance writes only its own directory.
 
@@ -151,7 +152,7 @@ DeepSeek Harness uses the canonical family `DeepSeekHarness`. Active ids are `de
 
 Antigravity uses the canonical family `Antigravity`. Active ids are `antigravity-mac`, `antigravity-ubuntu-ai-studio`, and `antigravity-omarchy`; `antigravity-ubuntu-desktop` is retired. The family has no mobile instance.
 
-Portable Omarchy keeps active `*-omarchy` instances other than `claude-code-omarchy`, which is retired because Claude runs only on Mac. The stationary Omarchy Desktop (`hub`) uses only `pi-omarchy-desktop`, `codex-omarchy-desktop`, and `deepseek-harness-omarchy-desktop`; `claude-code-omarchy-desktop` is not registered. Never reuse an identity between the two devices.
+Portable Omarchy keeps active `*-omarchy` instances other than `claude-code-omarchy`, which is retired. The stationary Omarchy Desktop (`hub`) uses `pi-omarchy-desktop`, `codex-omarchy-desktop`, `claude-code-omarchy-desktop`, and `deepseek-harness-omarchy-desktop`; Hermes, Reasonix, and Antigravity are not registered there. Never reuse an identity between the two devices.
 
 Wanda uses the canonical family `Wanda`, never `wanda`, `WANDA`, or `WandaBot`. Its three Bot instances are `wanda-default-omarchy-desktop`, `wanda-finance-omarchy-desktop`, and `wanda-writing-omarchy-desktop`, with `device_role: bot`. Each Wanda instance uses one complete, independent clone and binds its own `agentkb.wandaInstance` inside that clone. Do not share a clone between instances and do not use a git worktree instead of an independent clone.
 
