@@ -3,7 +3,7 @@ name: use-alpha-ficc-terminal
 description: "用于操作或排查 Alpha-FICC 终端：读取当前图表和本地优先数据，推图或标注，通过 chart-image 生成或获取图表 PNG 并在聊天中附图，以及与终端相关的 Agent-KB、V4/V5 研究和 scoped Agent 接入。单纯知识库查询、金融概念问答或一般 Telegram 排障不触发。"
 license: MIT
 metadata:
-  version: "1.1.0"
+  version: "1.1.1"
   author: lynch5mo
 ---
 

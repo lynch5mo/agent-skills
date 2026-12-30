@@ -10,6 +10,7 @@ import json
 import os
 import secrets
 import socket
+import stat
 import sys
 import time
 import zlib
@@ -1571,7 +1572,19 @@ def cmd_kb_preflight(args: argparse.Namespace) -> int:
     return 0 if report.get("ok") else 1
 
 
-def _iter_kb_files(root: Path, domain: str) -> list[Path]:
+def _append_kb_path_warning(warnings: list[str] | None, path: Path, exc: OSError) -> None:
+    if warnings is None:
+        return
+    message = f"KB_PATH_UNREADABLE: {path}: {type(exc).__name__}: {exc}"
+    if message not in warnings:
+        warnings.append(message)
+
+
+def _iter_kb_files(
+    root: Path,
+    domain: str,
+    warnings: list[str] | None = None,
+) -> list[Path]:
     root = root.resolve()
     domain = (domain or "").strip()
     candidates = [
@@ -1591,22 +1604,47 @@ def _iter_kb_files(root: Path, domain: str) -> list[Path]:
     seen: set[Path] = set()
     files: list[Path] = []
     for base in candidates:
-        if not base.exists() or not base.is_dir():
+        try:
+            base_stat = base.stat()
+        except FileNotFoundError:
             continue
-        for path in base.rglob("*.md"):
-            try:
-                resolved = path.resolve()
-            except Exception:
-                continue
-            try:
-                resolved.relative_to(root)
-            except ValueError:
-                # Symlink escapes are skipped rather than crashing search.
-                continue
-            if resolved in seen:
-                continue
-            seen.add(resolved)
-            files.append(resolved)
+        except OSError as exc:
+            _append_kb_path_warning(warnings, base, exc)
+            continue
+        if not stat.S_ISDIR(base_stat.st_mode):
+            continue
+
+        def on_walk_error(exc: OSError, fallback: Path = base) -> None:
+            error_path = Path(str(exc.filename)) if exc.filename else fallback
+            _append_kb_path_warning(warnings, error_path, exc)
+
+        for dirpath, dirnames, filenames in os.walk(
+            base,
+            topdown=True,
+            onerror=on_walk_error,
+            followlinks=False,
+        ):
+            dirnames.sort()
+            for filename in sorted(filenames):
+                if not filename.endswith(".md"):
+                    continue
+                path = Path(dirpath) / filename
+                try:
+                    resolved = path.resolve()
+                except OSError as exc:
+                    _append_kb_path_warning(warnings, path, exc)
+                    continue
+                except Exception:
+                    continue
+                try:
+                    resolved.relative_to(root)
+                except ValueError:
+                    # Symlink escapes are skipped rather than crashing search.
+                    continue
+                if resolved in seen:
+                    continue
+                seen.add(resolved)
+                files.append(resolved)
     return files
 
 
@@ -1641,8 +1679,15 @@ def cmd_kb_search(args: argparse.Namespace) -> int:
             reason_code=reason,
             extra=extra,
         )
-    root = Path(resolution["checkedRoot"]).resolve()
-    if not root.exists():
+    try:
+        root = Path(resolution["checkedRoot"]).resolve()
+        root_exists = root.exists()
+    except OSError as exc:
+        raise TerminalError(
+            f"Agent-KB root is not accessible: {resolution.get('checkedRoot', '')}: {exc}",
+            reason_code="KB_ROOT_NOT_FOUND",
+        ) from exc
+    if not root_exists:
         raise TerminalError(
             f"Agent-KB root not found: {root}",
             reason_code="KB_ROOT_NOT_FOUND",
@@ -1660,9 +1705,17 @@ def cmd_kb_search(args: argparse.Namespace) -> int:
 
     results: list[dict[str, Any]] = []
     max_bytes = max(1000, int(args.max_bytes))
-    for path in _iter_kb_files(root, args.domain):
+    try:
+        kb_files = _iter_kb_files(root, args.domain, warnings)
+    except OSError as exc:
+        _append_kb_path_warning(warnings, root, exc)
+        kb_files = []
+    for path in kb_files:
         try:
             raw = path.read_text(encoding="utf-8", errors="ignore")[:max_bytes]
+        except OSError as exc:
+            _append_kb_path_warning(warnings, path, exc)
+            continue
         except Exception:
             continue
         try:

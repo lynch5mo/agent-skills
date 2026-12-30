@@ -301,6 +301,24 @@ def _path_hits_blacklist(path: Path) -> bool:
     return False
 
 
+def normalize_kb_root_path(
+    value: str | Path,
+    *,
+    env: Mapping[str, str] | None = None,
+    home: Path | None = None,
+) -> Path:
+    """Expand and resolve a KB root without reading or changing repository state."""
+    env_map = os.environ if env is None else env
+    home_dir = _home_dir(env_map, home)
+    return _resolve_path(_expand_path(value, home_dir))
+
+
+def path_is_blacklisted(value: str | Path) -> bool:
+    """Return whether either the raw or resolved path hits a permanent marker."""
+    raw_path = Path(value).expanduser()
+    return _path_hits_blacklist(raw_path) or _path_hits_blacklist(_resolve_path(raw_path))
+
+
 def normalize_git_remote_path(remote_url: str) -> str:
     """Return the repository path portion of a git remote URL."""
     value = str(remote_url or "").strip()
@@ -328,8 +346,20 @@ def normalize_git_remote_path(remote_url: str) -> str:
 def _run_git(args: list[str], cwd: Path, timeout: float = DEFAULT_GIT_TIMEOUT) -> GitResult:
     command = ["git", "--no-optional-locks", "-C", str(cwd), *args]
     git_env = os.environ.copy()
-    for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"):
+    for key in (
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_COMMON_DIR",
+        "GIT_CONFIG_GLOBAL",
+        "GIT_CONFIG_SYSTEM",
+        "GIT_CONFIG_COUNT",
+        "GIT_CONFIG_PARAMETERS",
+    ):
         git_env.pop(key, None)
+    for key in list(git_env):
+        if key.startswith("GIT_CONFIG_KEY_") or key.startswith("GIT_CONFIG_VALUE_"):
+            git_env.pop(key, None)
     try:
         completed = subprocess.run(
             command,
@@ -475,6 +505,16 @@ def _safe_is_file(path: Path) -> tuple[bool, str]:
         return bool(path.is_file()), ""
     except OSError as exc:
         return False, str(exc)
+
+
+def _git_path(cwd: Path, relative_path: str, timeout: float) -> tuple[Path | None, GitResult]:
+    result = _run_git(["rev-parse", "--git-path", relative_path], cwd, timeout)
+    if result.returncode != 0 or not result.stdout:
+        return None, result
+    raw_path = Path(result.stdout.splitlines()[0].strip())
+    if not raw_path.is_absolute():
+        raw_path = cwd / raw_path
+    return _resolve_path(raw_path), result
 
 
 def _probe_candidate(
@@ -695,7 +735,39 @@ def _probe_candidate(
             ("KB_ROOT_STRUCTURE_INVALID", sparse_result.error or "sparse checkout check timed out", False)
         )
     elif sparse_result.returncode == 0 and sparse_result.stdout.strip().lower() in {"true", "1", "yes", "on"}:
-        issues.append(("KB_ROOT_STRUCTURE_INVALID", "sparse checkout is enabled", True))
+        sparse_file, sparse_path_result = _git_path(
+            resolved_path,
+            "info/sparse-checkout",
+            git_timeout,
+        )
+        if sparse_path_result.timed_out:
+            issues.append(
+                (
+                    "KB_ROOT_STRUCTURE_INVALID",
+                    sparse_path_result.error or "sparse checkout path check timed out",
+                    False,
+                )
+            )
+        elif sparse_file is not None:
+            sparse_file_exists, sparse_file_error = _safe_is_file(sparse_file)
+            if sparse_file_error:
+                issues.append(
+                    (
+                        "KB_ROOT_STRUCTURE_INVALID",
+                        f"sparse checkout file is not accessible: {sparse_file}: {sparse_file_error}",
+                        False,
+                    )
+                )
+            elif sparse_file_exists:
+                issues.append(("KB_ROOT_STRUCTURE_INVALID", "sparse checkout is enabled", True))
+        else:
+            issues.append(
+                (
+                    "KB_ROOT_STRUCTURE_INVALID",
+                    sparse_path_result.error or "failed to resolve info/sparse-checkout path",
+                    False,
+                )
+            )
 
     if identity is None:
         report["instanceBinding"] = "unknown_identity"

@@ -81,7 +81,7 @@
     },
     {
       "name": "use-alpha-ficc-terminal",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "path": "skills/use-alpha-ficc-terminal",
       "entrypoint": "skills/use-alpha-ficc-terminal/SKILL.md",
       "package": "dist/use-alpha-ficc-terminal.skill"

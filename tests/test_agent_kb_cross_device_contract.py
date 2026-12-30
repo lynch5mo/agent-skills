@@ -152,7 +152,7 @@ class AgentKbCrossDeviceContractTest(unittest.TestCase):
         self.assertEqual("1.18.0", versions["agent-kb-workflow"])
         self.assertEqual("1.1.0", versions["android-obsidian-self-hosted-git"])
         self.assertEqual("1.1.0", versions["scanned-book-ocr"])
-        self.assertEqual("1.1.0", versions["use-alpha-ficc-terminal"])
+        self.assertEqual("1.1.1", versions["use-alpha-ficc-terminal"])
 
     def test_skill_packages_match_complete_source_directories(self):
         for skill_name in (

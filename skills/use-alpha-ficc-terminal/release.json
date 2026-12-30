@@ -1,0 +1,19 @@
+{
+  "files": {
+    "SKILL.md": "a91ebb8680f0a421595779608f3811810bce0404a7762da013cb7c5e19692382",
+    "agents/openai.yaml": "3d1a8286493284e7b63bb5f96538e2b7d9676216b0baf5f4b03575817ed3d61d",
+    "assets/chart-generation-spec.example.json": "c9c9621a19b7c9a06fdf8e55fbf99c39d312cf2b7e07807d1825f8e329a2d385",
+    "assets/external_agent_instances.json": "7b3e9a106e9f03a6501b5421633770ed9d6270623308784fda78aa2ae2085d5f",
+    "references/api-surface.md": "4fff85502cedbb7a833a104c99e4cc950b97858ac3ae1e4d22a5449ffacf815a",
+    "references/knowledge-loop.md": "bb1efe0424ba3b7ab133d4376986973512ee211cb057013c57437bd5459b3b14",
+    "references/troubleshooting.md": "cca7915e06d060bf50ea2596eb68ab3cba23262a7b434a16f4aecaff5ff48600",
+    "references/workflows.md": "e2dcb4629330bde2aa24fba6bb6669df5ecdc56c439315d524b30f21e5621f64",
+    "scripts/agent_kb_root.py": "3a20ac7c0cfe1798180b6902dda27d8c19a248eb56a5a62e04bce297280d656c",
+    "scripts/alpha_ficc_terminal.py": "894d8ef130d7da9a38381151739b59380e9ed2f8e44cd51acf466471919d9ca6"
+  },
+  "schemaVersion": 1,
+  "skillName": "use-alpha-ficc-terminal",
+  "sourceCommit": "49844a89a7dd8ef10a4a9d54ba35f16690114031",
+  "sourceRepo": "alpha-ficc",
+  "version": "1.1.1"
+}
