@@ -27,19 +27,28 @@ Agent-KB Query
 
 Do not reduce this loop to a one-shot chart action.
 
-## Canonical Agent-KB Rules
+## Agent-KB Root Rules
 
-- Canonical macOS repo: `/Users/lynch5mo/Work Documents/LLM/agent-kb`.
-- Never use `/Users/lynch5mo/AgentWorkspaces/Hammers/agent-kb`.
-- Before any KB read/write operation, run from the canonical repo:
+Agent-KB 根目录按平台解析，不能把 macOS 路径当成所有平台的唯一根。先用 `kb-preflight` 取得实际根和校验结果：
+
+| 平台 | 根目录 |
+| --- | --- |
+| macOS | `/Users/lynch5mo/Work Documents/LLM/agent-kb`（硬锁，环境变量和放行参数都不能改变） |
+| Android | `/storage/emulated/0/agent-kb`（Termux 旧 Python 报告 `linux` 时仍按 Android 识别） |
+| Linux | 先取当前实例专用路径（Wanda 三个独立 clone：`/mnt/data/agent-kb-wanda-default`、`/mnt/data/agent-kb-wanda-finance`、`/mnt/data/agent-kb-wanda-writing`），再取 `~/agent-kb`、`/mnt/data/agent-kb` |
+
+- 根优先级：`--kb-root` > `ALPHA_FICC_AGENT_KB_ROOT` > 当前实例专用路径 > 平台默认候选。自动候选取第一个通过全部校验的；显式指定的根不合格直接失败，不回退，也不回退 macOS 路径。
+- 永久黑名单：原始路径与解析软链接后的路径，路径段含 `quarantine`、`agentworkspaces`、`fork-backup`、`agent-kb-fork`、`revert-backup` 之一即拒绝，任何参数不能放行。不要使用 `/Users/lynch5mo/AgentWorkspaces/Hammers/agent-kb`。
+- 只读可用不等于可写：`acceptedRoot` 为 true 时可只读检索；`--allow-unverified-root` 只放行位置未知、远端不符、稀疏检出，放行后 `verifiedRoot` 为 false。`safeToWrite` 仅在根已验证、分支为 `main`、`instanceBinding` 为 `matched`、`gitStatusChecked` 为 true 且 `dirty` 严格为 `false` 时为 true，并且不代替写入授权。
+- `dirty: null` 表示没有测量（跳过、失败、超时或根不存在），绝不能当作干净。Android 上 `--git-status auto` 默认跳过共享存储的全量 `git status`；需要时显式 `--git-status on`，默认超时 120 秒。
+- 准备写入前，在 preflight 返回的实际根目录下运行：
 
 ```bash
-cd "/Users/lynch5mo/Work Documents/LLM/agent-kb"
-git pull --rebase origin main
-git status --short --branch
+cd "<accepted Agent-KB root>"
+bash ops/scripts/agent_start.sh
 ```
 
-If the repo has unrelated unstaged changes and pull is blocked, report the blocker and avoid writing KB records. Do not stash, reset, or clean without explicit instruction.
+只读任务不运行 pull、同步或写配置；`git pull --rebase origin main` 是单独授权的操作。若仓库有无关未暂存改动且 pull 被阻塞，报告阻塞并避免写入 KB 记录，不要 stash、reset 或 clean。
 
 Layer semantics:
 
@@ -54,11 +63,11 @@ Default compilation is summary-first. Do not write compiled `wiki/` pages unless
 
 ## Retrieval Workflow
 
-1. Run preflight:
+1. Run preflight. Check `acceptedRoot`, `verifiedRoot`, `platform`, `rootSource`, `instanceBinding`, `warnings` and `dirty` (do not treat `null` as clean):
    ```bash
    python3 skills/use-alpha-ficc-terminal/scripts/alpha_ficc_terminal.py kb-preflight
    ```
-2. Search locally:
+2. Search locally. The result includes `rootSource`, `verifiedRoot`, `kbHead` and `warnings`; use `kbHead` when answering read-only questions:
    ```bash
    python3 skills/use-alpha-ficc-terminal/scripts/alpha_ficc_terminal.py kb-search "黄金 实际利率 Money View" --domain finance --limit 8
    ```
@@ -86,7 +95,7 @@ Convert KB material into this compact structure:
       "source_id": "iks-short-name",
       "source_type": "agent_kb_summary",
       "title": "source title",
-      "path": "/Users/lynch5mo/Work Documents/LLM/agent-kb/wiki/summaries/finance/...",
+      "path": "<accepted-agent-kb-root>/wiki/summaries/finance/...",
       "snapshot_date": "2026-06-11"
     }
   ],

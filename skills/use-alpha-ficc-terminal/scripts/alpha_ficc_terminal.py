@@ -5,11 +5,11 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import secrets
 import socket
-import subprocess
 import sys
 import time
 import zlib
@@ -20,8 +20,33 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 
+def _load_sibling_module(stem: str):
+    """Load a sibling helper module from this script's own directory.
+
+    The lookup is anchored to Path(__file__).resolve() so it works with
+    spec_from_file_location, arbitrary working directories, and symlinked
+    installation directories.
+    """
+    script_dir = Path(__file__).resolve().parent
+    module_path = script_dir / f"{stem}.py"
+    module_name = f"_alpha_ficc_{stem}"
+    existing = sys.modules.get(module_name)
+    if existing is not None:
+        existing_file = getattr(existing, "__file__", "")
+        if existing_file and Path(existing_file).resolve() == module_path:
+            return existing
+    spec = importlib.util.spec_from_file_location(module_name, module_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Unable to load sibling module: {module_path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+AGENT_KB_ROOT = _load_sibling_module("agent_kb_root")
 DEFAULT_BASE_URL = "https://alpha-ficc.lynch5mo.xyz/api"
-DEFAULT_KB_ROOT = "/Users/lynch5mo/Work Documents/LLM/agent-kb"
+DEFAULT_KB_ROOT = AGENT_KB_ROOT.MACOS_KB_ROOT
 CHART_GENERATION_SPEC_SCHEMA_VERSION = "alpha-ficc-chart-generation-spec-v1"
 DEFAULT_CHART_WAIT_TIMEOUT = 180.0
 CHART_WAIT_BACKOFF_SECONDS = (1.0, 2.0, 3.0, 5.0)
@@ -88,7 +113,16 @@ def _load_env_file() -> None:
 
 
 class TerminalError(RuntimeError):
-    pass
+    def __init__(
+        self,
+        message: str,
+        *,
+        reason_code: str = "",
+        extra: dict[str, Any] | None = None,
+    ):
+        super().__init__(message)
+        self.reason_code = reason_code
+        self.extra = dict(extra or {})
 
 
 class _AgentArgumentParser(argparse.ArgumentParser):
@@ -1474,28 +1508,19 @@ def cmd_post(args: argparse.Namespace) -> int:
     return 0 if status < 400 else 1
 
 
-def _kb_root(args: argparse.Namespace) -> Path:
-    root = Path(args.kb_root or os.environ.get("ALPHA_FICC_AGENT_KB_ROOT") or DEFAULT_KB_ROOT).expanduser()
-    try:
-        return root.resolve()
-    except Exception:
-        return root
-
-
-def _run_git(args: list[str], *, cwd: Path) -> tuple[int, str]:
-    try:
-        result = subprocess.run(
-            ["git", *args],
-            cwd=str(cwd),
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            timeout=8,
-            check=False,
-        )
-    except Exception as exc:
-        return 1, str(exc)
-    return int(result.returncode), (result.stdout or "").strip()
+def _resolve_kb_for_args(
+    args: argparse.Namespace,
+    *,
+    allow_unverified_root: bool = False,
+) -> dict[str, Any]:
+    return AGENT_KB_ROOT.resolve_kb_root(
+        kb_root=getattr(args, "kb_root", "") or "",
+        allow_unverified_root=bool(allow_unverified_root),
+        agent=getattr(args, "agent", "") or "",
+        device_id=getattr(args, "device_id", "") or "",
+        token_file=getattr(args, "token_file", "") or "",
+        env=os.environ,
+    )
 
 
 def _kb_layer(path: Path, root: Path) -> str:
@@ -1532,41 +1557,22 @@ def _kb_layer_bonus(relative_path: str) -> int:
 
 
 def cmd_kb_preflight(args: argparse.Namespace) -> int:
-    root = _kb_root(args)
-    canonical = Path(DEFAULT_KB_ROOT).resolve()
-    exists = root.exists()
-    is_canonical = root == canonical
-    git_top = ""
-    status_lines: list[str] = []
-    git_ok = False
-    if exists:
-        code, top = _run_git(["rev-parse", "--show-toplevel"], cwd=root)
-        git_ok = code == 0
-        git_top = top
-        code, status = _run_git(["status", "--short", "--branch"], cwd=root)
-        if code == 0 and status:
-            status_lines = status.splitlines()
-    dirty = any(line and not line.startswith("## ") for line in status_lines)
-    _print_json({
-        "ok": exists and is_canonical and git_ok,
-        "canonicalRoot": str(canonical),
-        "checkedRoot": str(root),
-        "exists": exists,
-        "isCanonicalRoot": is_canonical,
-        "gitTopLevel": git_top,
-        "gitStatus": status_lines[:80],
-        "dirty": dirty,
-        "requiredBeforeKbReadWrite": [
-            "cd /Users/lynch5mo/Work Documents/LLM/agent-kb",
-            "git pull --rebase origin main",
-            "git status --short --branch",
-        ],
-        "writePolicy": "Do not write Agent-KB wiki/raw directly from Agent runtime; use proposal/output-layer records unless explicitly authorized.",
-    })
-    return 0 if exists and is_canonical and git_ok else 1
+    report = AGENT_KB_ROOT.kb_preflight(
+        kb_root=getattr(args, "kb_root", "") or "",
+        allow_unverified_root=bool(getattr(args, "allow_unverified_root", False)),
+        agent=getattr(args, "agent", "") or "",
+        device_id=getattr(args, "device_id", "") or "",
+        token_file=getattr(args, "token_file", "") or "",
+        git_status=getattr(args, "git_status", "auto") or "auto",
+        git_status_timeout=getattr(args, "git_status_timeout", None),
+        env=os.environ,
+    )
+    _print_json(report)
+    return 0 if report.get("ok") else 1
 
 
 def _iter_kb_files(root: Path, domain: str) -> list[Path]:
+    root = root.resolve()
     domain = (domain or "").strip()
     candidates = [
         root / "wiki" / "summaries" / domain,
@@ -1592,6 +1598,11 @@ def _iter_kb_files(root: Path, domain: str) -> list[Path]:
                 resolved = path.resolve()
             except Exception:
                 continue
+            try:
+                resolved.relative_to(root)
+            except ValueError:
+                # Symlink escapes are skipped rather than crashing search.
+                continue
             if resolved in seen:
                 continue
             seen.add(resolved)
@@ -1611,15 +1622,41 @@ def _snippet(text: str, terms: list[str], *, width: int = 180) -> str:
 
 
 def cmd_kb_search(args: argparse.Namespace) -> int:
-    root = _kb_root(args)
-    canonical = Path(DEFAULT_KB_ROOT).resolve()
-    if root != canonical:
-        raise TerminalError(f"Refusing non-canonical Agent-KB root: {root}")
+    resolution = _resolve_kb_for_args(
+        args,
+        allow_unverified_root=bool(getattr(args, "allow_unverified_root", False)),
+    )
+    if not resolution.get("acceptedRoot"):
+        reason = resolution.get("reasonCode") or "KB_ROOT_STRUCTURE_INVALID"
+        extra = {
+            "checkedRoot": resolution.get("checkedRoot", ""),
+            "platform": resolution.get("platform", ""),
+            "rootSource": resolution.get("rootSource", ""),
+            "deniedBy": resolution.get("deniedBy"),
+            "rejectReasons": list(resolution.get("rejectReasons") or []),
+            "warnings": list(resolution.get("warnings") or []),
+        }
+        raise TerminalError(
+            resolution.get("errorMessage") or reason,
+            reason_code=reason,
+            extra=extra,
+        )
+    root = Path(resolution["checkedRoot"]).resolve()
     if not root.exists():
-        raise TerminalError(f"Agent-KB root not found: {root}")
+        raise TerminalError(
+            f"Agent-KB root not found: {root}",
+            reason_code="KB_ROOT_NOT_FOUND",
+        )
     terms = [part.strip() for part in args.query.split() if part.strip()]
     if not terms:
         raise TerminalError("kb-search requires at least one query term.")
+
+    warnings = list(resolution.get("warnings") or [])
+    kb_head, head_error = AGENT_KB_ROOT.read_kb_head(root)
+    if not kb_head:
+        warnings.append("KB_HEAD_UNAVAILABLE")
+        if head_error:
+            warnings.append(f"KB_HEAD_ERROR: {head_error}")
 
     results: list[dict[str, Any]] = []
     max_bytes = max(1000, int(args.max_bytes))
@@ -1628,7 +1665,10 @@ def cmd_kb_search(args: argparse.Namespace) -> int:
             raw = path.read_text(encoding="utf-8", errors="ignore")[:max_bytes]
         except Exception:
             continue
-        rel = str(path.relative_to(root))
+        try:
+            rel = str(path.relative_to(root))
+        except ValueError:
+            continue
         haystack = f"{rel}\n{raw}".lower()
         title = ""
         for line in raw.splitlines()[:20]:
@@ -1659,6 +1699,10 @@ def cmd_kb_search(args: argparse.Namespace) -> int:
         "query": args.query,
         "domain": args.domain,
         "root": str(root),
+        "rootSource": resolution.get("rootSource", ""),
+        "verifiedRoot": bool(resolution.get("verifiedRoot")),
+        "kbHead": kb_head,
+        "warnings": warnings,
         "count": min(len(results), args.limit),
         "totalMatches": len(results),
         "items": results[: args.limit],
@@ -1761,8 +1805,25 @@ def build_parser() -> argparse.ArgumentParser:
     post.add_argument("--payload", required=True, help="JSON file path, or '-' for stdin.")
     post.set_defaults(func=cmd_post)
 
-    kb_preflight = sub.add_parser("kb-preflight", help="Check canonical Agent-KB root and local git state.")
-    kb_preflight.add_argument("--kb-root", default="", help="Override Agent-KB root; must resolve to the canonical root for normal use.")
+    kb_preflight = sub.add_parser("kb-preflight", help="Check the platform Agent-KB root and local git state.")
+    kb_preflight.add_argument("--kb-root", default="", help="Explicit Agent-KB root; invalid explicit roots fail without fallback.")
+    kb_preflight.add_argument(
+        "--allow-unverified-root",
+        action="store_true",
+        help="Allow read-only use when only location, remote or sparse-checkout validation fails.",
+    )
+    kb_preflight.add_argument(
+        "--git-status",
+        choices=["auto", "on", "off"],
+        default="auto",
+        help="Measure git status: auto skips on Android, on forces measurement, off skips everywhere.",
+    )
+    kb_preflight.add_argument(
+        "--git-status-timeout",
+        type=float,
+        default=None,
+        help="Seconds for git status (default 8s; 120s on Android when --git-status on).",
+    )
     kb_preflight.set_defaults(func=cmd_kb_preflight)
 
     kb_search = sub.add_parser("kb-search", help="Read-only local Agent-KB markdown search.")
@@ -1770,7 +1831,12 @@ def build_parser() -> argparse.ArgumentParser:
     kb_search.add_argument("--domain", default="finance", help="Preferred KB domain, e.g. finance/ai/film/lifeos/knowledge.")
     kb_search.add_argument("--limit", type=int, default=10)
     kb_search.add_argument("--max-bytes", type=int, default=200000, help="Maximum bytes read from each markdown file.")
-    kb_search.add_argument("--kb-root", default="", help="Override Agent-KB root; must resolve to the canonical root.")
+    kb_search.add_argument("--kb-root", default="", help="Explicit Agent-KB root; invalid explicit roots fail without fallback.")
+    kb_search.add_argument(
+        "--allow-unverified-root",
+        action="store_true",
+        help="Allow read-only use when only location, remote or sparse-checkout validation fails.",
+    )
     kb_search.set_defaults(func=cmd_kb_search)
 
     return parser
@@ -1794,14 +1860,22 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return int(args.func(args))
     except TerminalError as exc:
-        _print_json({
+        payload: dict[str, Any] = {
             "ok": False,
             "stage": "cli",
             "errorCode": "CLI_ERROR",
             "error": str(exc),
             "message": str(exc),
             "recoverable": True,
-        })
+        }
+        reason_code = getattr(exc, "reason_code", "")
+        if reason_code:
+            payload["reasonCode"] = reason_code
+        extra = getattr(exc, "extra", None)
+        if isinstance(extra, dict):
+            for key, value in extra.items():
+                payload.setdefault(key, value)
+        _print_json(payload)
         return 1
 
 

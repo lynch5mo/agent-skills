@@ -3,7 +3,7 @@ name: use-alpha-ficc-terminal
 description: "用于操作或排查 Alpha-FICC 终端：读取当前图表和本地优先数据，推图或标注，通过 chart-image 生成或获取图表 PNG 并在聊天中附图，以及与终端相关的 Agent-KB、V4/V5 研究和 scoped Agent 接入。单纯知识库查询、金融概念问答或一般 Telegram 排障不触发。"
 license: MIT
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   author: lynch5mo
 ---
 
@@ -35,7 +35,7 @@ Treat Alpha-FICC as a governed financial terminal, not as a generic web data scr
 - Keep the Agent type identity and device credential separate: one Agent id may have multiple device-bound tokens. The device id is not a new Agent type.
 - For a device credential, send `X-Alpha-FICC-Device: <device-id>`. Never omit the device header or reuse one device token on another device.
 - Do not print token values, token lengths, token hashes, prefixes, passwords, cookies, or admin/operator credentials.
-- Treat `/Users/lynch5mo/Work Documents/LLM/agent-kb` as the only valid macOS Agent-KB repository. Never use quarantined or stale copies.
+- Resolve the Agent-KB root with the platform rules in Host Portability. On macOS, `/Users/lynch5mo/Work Documents/LLM/agent-kb` is the only valid Agent-KB repository; other platforms use their own known roots. Never use quarantined or stale copies.
 - For financial research that needs internal knowledge, retrieve relevant Agent-KB sources and connect claims to an observation model. Ordinary chart operations and connectivity diagnosis do not require this research loop.
 - Keep KB writes proposal-first. Agent may create knowledge promotion or revision proposals; do not directly write Agent-KB `wiki/` or accept/reject governance decisions.
 - Read the user's current terminal chart through `GET /api/comparison/current/context`; never inspect browser state directly.
@@ -72,7 +72,25 @@ python3 skills/use-alpha-ficc-terminal/scripts/alpha_ficc_terminal.py \
   --agent wanda --device-id finance-omarchy-desktop whoami
 ```
 
+The canonical on-disk name is `~/.alpha-ficc/<agent>.<deviceId>.token`. Android's canonical device id is `android-mobile`, so its canonical file is `~/.alpha-ficc/<agent>.android-mobile.token` (for DeepSeek Harness: `deepseek-harness.android-mobile.token`). The manifest alias `android` is also accepted for inference, for example `~/.alpha-ficc/deepseek-harness.android.token` resolves to `android-mobile`. KB root resolution inspects token file names only and never reads token contents.
+
 The six legacy `ALPHA_FICC_<AGENT>_AGENT_TOKEN` variables remain compatibility-only during R1 (`ALPHA_FICC_AGENT_LEGACY_AUTH=allow`). Antigravity and Wanda do not use those variables. Never print token values, token lengths, prefixes, hashes, or digests.
+
+## Host Portability
+
+Agent-KB 根目录按设备平台解析，不能把 macOS 路径当成所有平台的唯一根。
+
+- 平台识别顺序：首先判断 macOS（`sys.platform == "darwin"`），防止 `ANDROID_ROOT` / `ANDROID_DATA` 绕过 macOS 硬锁；然后判断 Android（`sys.platform`、`sys.getandroidapilevel`、`ANDROID_ROOT`、`ANDROID_DATA`，Android 先于 Linux）；其余为 Linux。Termux 旧版 Python 报告 `linux` 时仍按 Android 处理。
+- 平台选根：macOS 只接受 `/Users/lynch5mo/Work Documents/LLM/agent-kb`（硬锁，环境变量和 `--allow-unverified-root` 都不能扩展，拒绝时返回 `KB_ROOT_MACOS_LOCKED`）；Android 默认 `/storage/emulated/0/agent-kb`；Linux 先取 Wanda 实例专用路径（`/mnt/data/agent-kb-wanda-default`、`/mnt/data/agent-kb-wanda-finance`、`/mnt/data/agent-kb-wanda-writing`），再取 `~/agent-kb`、`/mnt/data/agent-kb`。
+- 选根优先级：`--kb-root` > `ALPHA_FICC_AGENT_KB_ROOT` > 当前实例专用路径 > 平台默认候选。自动候选取第一个通过全部校验的；显式指定的根不合格直接失败，不回退。候选都不可用时返回本平台首选路径和 `rejectReasons`，绝不回退 macOS 路径。
+- 校验顺序：永久黑名单、位置、结构。黑名单同时检查原始路径和解析软链接后的路径，忽略大小写；路径段含 `quarantine`、`agentworkspaces`、`fork-backup`、`agent-kb-fork`、`revert-backup` 之一即拒绝，`deniedBy` 给出命中路径，任何参数不能放行。位置必须是平台候选、实例专用路径或 `ALPHA_FICC_AGENT_KB_ROOT` 声明的路径。结构要求 `.git` 是目录且该路径就是仓库顶层、`schema/AGENT_RULES.md`、`schema/ingest_contract.md`、`schema/lint_contract.md`、`ops/agents/instance-registry.json` 都存在、`origin` 路径归一后等于 `/mnt/lynch5mo-pool/agent-kb/repos/agent-kb.git`、非稀疏检出。
+- 只告警不拒绝读取：浅克隆、不在 `main` 分支、实例未绑定或绑定不符（`instanceBinding` 为 `matched`、`mismatch`、`missing` 或 `unknown_identity`）。实例可从 `--agent`、`--device-id`、环境变量或 token 文件名推断，并按 `assets/external_agent_instances.json` 的别名归一；推断只读文件名，不读 token 内容。
+- `--allow-unverified-root` 只放行位置未知、远端不符、稀疏检出三种情况；黑名单、macOS 硬锁、非 clone、缺特征文件一律不放行。放行后 `acceptedRoot` 可以为 true，但 `verifiedRoot` 和 `safeToWrite` 恒为 false。
+- `--git-status auto|on|off`（仅 `kb-preflight`）：`auto` 在 Android 上跳过共享存储的全量 `git status`，其他平台执行；`on` 强制执行，Android 上默认超时 120 秒，其他情况默认 8 秒，`--git-status-timeout` 可覆盖。跳过、失败、超时或根不存在时 `dirty` 必须为 `null`，不得当作干净；只有 `gitStatusChecked` 为 true 且 `dirty` 严格等于 `false` 才算已测量的干净工作区。
+- `safeToWrite` 只在 `verifiedRoot` 为真、分支为 `main`、`instanceBinding` 为 `matched`、`gitStatusChecked` 为真且 `dirty` 严格为 `false` 时为 true；它不代替写入授权。
+- 失败时 `kb-preflight` 与 `kb-search` 返回 `errorCode: CLI_ERROR` 和退出码 1，并带 `reasonCode`：`KB_ROOT_DENIED`、`KB_ROOT_NOT_FOUND`、`KB_ROOT_UNKNOWN_LOCATION`、`KB_ROOT_STRUCTURE_INVALID`、`KB_ROOT_REMOTE_MISMATCH`、`KB_ROOT_MACOS_LOCKED`。
+- Android 上没有本地 API 进程，`127.0.0.1:8001` 不是可用 base；使用 `https://alpha-ficc.lynch5mo.xyz/api` 或设备配置的 `ALPHA_FICC_API_BASE_URL`。
+- `ALPHA_FICC_KB_ROOT` 只是 `agent_credentials.py` 的兼容别名，不是 helper 的主变量；不恢复 `ALPHA_FICC_KB_ROOTS`。
 
 ## Workflow
 
@@ -87,7 +105,7 @@ The six legacy `ALPHA_FICC_<AGENT>_AGENT_TOKEN` variables remain compatibility-o
    ```
 
 3. Retrieve relevant internal knowledge when the requested financial research or observation-model construction needs it. Ordinary chart reads, image export and network diagnosis skip this step.
-   从 canonical 仓库检查路径和状态，再检索相关知识。先确认 preflight 工具的副作用；只读任务不得调用会 pull、写配置或同步的入口，可用只读 git status 替代同步型 preflight。
+   先用 `kb-preflight` 解析当前平台根并检查状态；确认 `acceptedRoot`、`verifiedRoot`、`warnings` 后再检索。只读任务不得调用会 pull、写配置或同步的入口；需要写入前置时按返回的 `requiredBeforeKbReadWrite` 运行 `bash ops/scripts/agent_start.sh`。
    ```bash
    python3 skills/use-alpha-ficc-terminal/scripts/alpha_ficc_terminal.py kb-preflight
    python3 skills/use-alpha-ficc-terminal/scripts/alpha_ficc_terminal.py kb-search "黄金 actual rate Money View" --domain finance

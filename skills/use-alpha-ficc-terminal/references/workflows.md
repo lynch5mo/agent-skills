@@ -308,12 +308,12 @@ Replace `--agent hermes` with `codex`, `claude`, `pi-agent`, `deepseek-harness`,
 
 Use this when the user asks for research, interpretation, learning from the knowledge base, or an observation model.
 
-1. Run KB preflight and search.
+1. Run KB preflight and search. `kb-preflight` resolves the platform root (macOS is hard-locked; Android and Linux use their own candidates from `SKILL.md` Host Portability); check `ok`, `acceptedRoot`, `verifiedRoot`, `warnings` and `dirty` before relying on it. `kb-search` returns `rootSource`, `verifiedRoot`, `kbHead` and `warnings`.
    ```bash
    python3 skills/use-alpha-ficc-terminal/scripts/alpha_ficc_terminal.py kb-preflight
    python3 skills/use-alpha-ficc-terminal/scripts/alpha_ficc_terminal.py kb-search "人民币 压力 美债 美元" --domain finance
    ```
-2. Read only the relevant KB summaries or drafts from the canonical Agent-KB path.
+2. Read only the relevant KB summaries or drafts from the actual accepted Agent-KB root reported by preflight or search. Do not hardcode the macOS path on other platforms; `dirty: null` means unmeasured, not clean.
 3. Extract claims with source paths and confidence.
 4. Convert claims into a `KnowledgeFrameworkSpec`.
 5. Convert the framework into an observation model:

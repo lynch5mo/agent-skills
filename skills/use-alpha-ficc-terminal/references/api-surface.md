@@ -9,6 +9,7 @@ Use this as a routing map. Prefer the high-level workflow in `SKILL.md` first.
 | API container or server host | `http://127.0.0.1:8001` |
 | Public web proxy | `https://alpha-ficc.lynch5mo.xyz/api` |
 | LAN web proxy | `http://192.168.10.33:5174/api` |
+| Android / mobile shell | `https://alpha-ficc.lynch5mo.xyz/api` (or configured `ALPHA_FICC_API_BASE_URL`); no local API process on device, `127.0.0.1:8001` is not a valid mobile base. |
 
 The helper script accepts either style. If the base ends with `/api`, pass endpoints as `/api/...` or without `/api`; the script normalizes the URL.
 
@@ -62,15 +63,25 @@ The six old `ALPHA_FICC_<AGENT>_AGENT_TOKEN` variables and `ALPHA_FICC_AGENT_CRE
 
 | Capability | Surface | Notes |
 | --- | --- | --- |
-| Canonical Agent-KB read | `/Users/lynch5mo/Work Documents/LLM/agent-kb` | Local repo, summary-first knowledge plane. Preflight before read/write. |
-| KB preflight | `alpha_ficc_terminal.py kb-preflight` | Verifies canonical path and git state; network pull remains a separate explicit operation. |
-| KB search | `alpha_ficc_terminal.py kb-search <query> --domain finance` | Local read-only search over `wiki/`, `write/`, and `outputs/`. |
+| Agent-KB read | Platform-resolved root: macOS `/Users/lynch5mo/Work Documents/LLM/agent-kb`; Android `/storage/emulated/0/agent-kb`; Linux Wanda instance clones or `~/agent-kb` / `/mnt/data/agent-kb` | Local repo, summary-first knowledge plane. macOS root is hard-locked. Preflight before read/write; use `acceptedRoot` and `verifiedRoot`. |
+| KB preflight | `alpha_ficc_terminal.py kb-preflight [--kb-root PATH] [--allow-unverified-root] [--git-status auto\|on\|off] [--git-status-timeout SECONDS]` | Resolves the platform root and checks denylist, location, structure, remote path, sparse checkout, instance binding and git state. Network pull remains a separate explicit operation. |
+| KB search | `alpha_ficc_terminal.py kb-search <query> --domain finance [--kb-root PATH] [--allow-unverified-root]` | Local read-only search over `wiki/`, `write/`, and `outputs/`. Returns `rootSource`, `verifiedRoot`, `kbHead` and `warnings`; symlinks escaping the root are skipped. |
 | Run analysis | `POST /api/actions/run-analysis` | Artifact-first execution path when model specs are available. |
 | Research model proposal | `POST/GET /api/model-proposals` | Proposal path; governance applies. |
 | Research models | `POST/GET /api/research-models` | Model library surface; do not silently overwrite old versions. |
 | Research loop V1 | `POST/GET /api/research-loop/v1/proposals` | Market-verified proposal loop. |
 | Research loop V2 | `/api/research-loop/v2/cases`, `/models/from-v1-proposal`, `/runs`, `/runs/{id}/validate` | Case/model/run/validation loop. |
 | Workspace sessions | `POST/GET /api/workspace-sessions` | Artifact/workspace continuation context. |
+
+Agent-KB root notes:
+
+- `ALPHA_FICC_AGENT_KB_ROOT` is the only client root environment variable. On macOS the root remains `/Users/lynch5mo/Work Documents/LLM/agent-kb` and neither environment nor `--allow-unverified-root` can expand it. Do not restore `ALPHA_FICC_KB_ROOTS`.
+- Selection order is `--kb-root` > `ALPHA_FICC_AGENT_KB_ROOT` > current instance clone (Wanda on Linux) > platform default candidates. Automatic candidates take the first one that passes every validation; an invalid explicit root fails without fallback.
+- `kb-preflight` returns `platform`, `rootSource`, `knownRoots`, `acceptedRoot`, `verifiedRoot`, `deniedBy`, `rejectReasons`, `warnings`, `instanceBinding` (`matched` / `mismatch` / `missing` / `unknown_identity`), `gitStatusMode`, `gitStatusChecked`, `gitStatusSkipped`, `gitStatusTimedOut`, `gitStatusDurationMs`, `dirty` and `safeToWrite`.
+- `dirty` is `true`, `false` or `null`. Skip, failure, timeout or a missing root must report `null`; only `gitStatusChecked: true` with `dirty: false` counts as measured clean. `--git-status auto` skips on Android; `on` defaults to a 120s timeout on Android and 8s elsewhere.
+- `--allow-unverified-root` only permits unknown location, remote mismatch or sparse checkout for read-only use; `verifiedRoot` and `safeToWrite` stay `false`. Blacklisted, macOS-locked, non-clone and missing-feature roots are never allowed.
+- Failures return `errorCode: CLI_ERROR`, exit code 1, and `reasonCode`: `KB_ROOT_DENIED`, `KB_ROOT_NOT_FOUND`, `KB_ROOT_UNKNOWN_LOCATION`, `KB_ROOT_STRUCTURE_INVALID`, `KB_ROOT_REMOTE_MISMATCH`, `KB_ROOT_MACOS_LOCKED`.
+- `safeToWrite` is true only when `verifiedRoot` is true, branch is `main`, `instanceBinding` is `matched`, `gitStatusChecked` is true and `dirty` is strictly `false`. It does not replace write authorization.
 
 ## Terminal Chart And Annotation Actions
 
