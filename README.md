@@ -1,6 +1,6 @@
 # lynch5mo Agent Skills
 
-这是 lynch5mo 全部自建 Agent Skill 的公开分发仓库。当前收录 22 个 Skill，分为核心业务、专项辅助、设备与运维三组。每个 Skill 都可以独立安装，适合 Codex、Claude Code、Hermes，以及能够从 GitHub 读取 `SKILL.md` 的其他 Agent。
+这是 lynch5mo 全部自建 Agent Skill 的公开分发仓库。当前收录 12 个 Skill，分为核心业务、专项辅助、设备与运维三组。每个 Skill 都可以独立安装，适合 Codex、Claude Code、Hermes，以及能够从 GitHub 读取 `SKILL.md` 的其他 Agent。
 
 ## 核心业务 Skills
 
@@ -17,32 +17,19 @@
 | Skill | 主要用途 |
 |---|---|
 | `course-series-translation` | 按既有中文课程风格翻译后续课时 |
-| `knowledge-base-to-article` | 把知识库研究和讨论整理为面向人的正式文章 |
 | `pay-peng-video-transcription` | 付鹏系列音视频 Whisper 转写与 Markdown 整理 |
 | `pdf-to-markdown-conversion` | PDF 文本与图片转换为 Markdown |
-| `large-doc-chapter-split` | 超大 Markdown 文档的章节拆分、目录和交叉链接 |
 | `scanned-book-ocr` | 扫描书 OCR（MinerU）、页锚点 Markdown、分章与配图原位回填，图表留、照片装饰剔除 |
 | `kb-bulk-document-ingest` | 大规模 PDF/文档系列零截断采集、图表/T 型账户提取、双引擎 L1 核对、分片并行撰稿、异模型抽检、防篡改冻结基线与单提交原子切换方法论 |
 | `boe-paper-download` | 英格兰银行 Quarterly Bulletin 和论文下载 |
-| `alpha-ficc-hermes-testing` | Alpha-FICC V1–V5、图表标注和 Research OS 专项验收 |
-| `fupeng-models-charting` | 付鹏核心研究模型的旧版直接数据绘图工作流 |
-
-`fupeng-models-charting` 属于历史辅助路线；当前受治理的金融终端操作优先使用 `use-alpha-ficc-terminal`。
+| `teaching-video-explainer` | 中文教学动画视频制作（单文件 HTML + GSAP + Neural TTS） |
 
 ## 设备与运维 Skills
 
 | Skill | 目标系统与主要用途 |
 |---|---|
-| `ubuntu5-cloudflare-copyparty-recovery` | Ubuntu5、Cloudflare 530/1033、Tunnel 与 Copyparty 上传排障 |
-| `nas-management` | TrueNAS、Synology、SMB、NAS Git、恢复、同步和安全文件操作 |
-| `movie-library-controlled-ops` | NAS 个人电影库扫描、决策包、重复隔离、回滚与核验 |
-| `media-library-inventory` | 本地/NAS 媒体盘点、sidecar 分类、目录重叠与重复报告 |
-| `movie-organizing` | 硬流程：确定性规范命名/孤立建夹/导演归类，TMDb 身份 NFO 门禁，随后质量去重；大库按导演限批 |
 | `android-obsidian-self-hosted-git` | Android、Termux、Obsidian 复用同一 Vault、直接 Git、设备绑定与图谱策略 |
 | `android-termux-development` | Termux 软件安装、Python 包兼容、进程与 APK 管理 |
-| `hermes-desktop-troubleshooting` | macOS Hermes Desktop Electron/backend 启动与连接排障 |
-| `multi-runtime-skill-install` | Codex、Claude、OpenCode、Hermes 多运行时安装 |
-| `codex-claude-skill-install` | Codex 与 Claude Code 双端安装 |
 
 ## 安全边界
 

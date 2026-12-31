@@ -10,41 +10,6 @@
       "package": "dist/agent-kb-workflow.skill"
     },
     {
-      "name": "ubuntu5-cloudflare-copyparty-recovery",
-      "version": "1.0.0",
-      "path": "skills/ubuntu5-cloudflare-copyparty-recovery",
-      "entrypoint": "skills/ubuntu5-cloudflare-copyparty-recovery/SKILL.md",
-      "package": "dist/ubuntu5-cloudflare-copyparty-recovery.skill"
-    },
-    {
-      "name": "nas-management",
-      "version": "1.0.0",
-      "path": "skills/nas-management",
-      "entrypoint": "skills/nas-management/SKILL.md",
-      "package": "dist/nas-management.skill"
-    },
-    {
-      "name": "movie-library-controlled-ops",
-      "version": "1.0.0",
-      "path": "skills/movie-library-controlled-ops",
-      "entrypoint": "skills/movie-library-controlled-ops/SKILL.md",
-      "package": "dist/movie-library-controlled-ops.skill"
-    },
-    {
-      "name": "media-library-inventory",
-      "version": "1.0.0",
-      "path": "skills/media-library-inventory",
-      "entrypoint": "skills/media-library-inventory/SKILL.md",
-      "package": "dist/media-library-inventory.skill"
-    },
-    {
-      "name": "movie-organizing",
-      "version": "1.3.6",
-      "path": "skills/movie-organizing",
-      "entrypoint": "skills/movie-organizing/SKILL.md",
-      "package": "dist/movie-organizing.skill"
-    },
-    {
       "name": "android-obsidian-self-hosted-git",
       "version": "1.1.0",
       "path": "skills/android-obsidian-self-hosted-git",
@@ -57,27 +22,6 @@
       "path": "skills/android-termux-development",
       "entrypoint": "skills/android-termux-development/SKILL.md",
       "package": "dist/android-termux-development.skill"
-    },
-    {
-      "name": "hermes-desktop-troubleshooting",
-      "version": "1.0.0",
-      "path": "skills/hermes-desktop-troubleshooting",
-      "entrypoint": "skills/hermes-desktop-troubleshooting/SKILL.md",
-      "package": "dist/hermes-desktop-troubleshooting.skill"
-    },
-    {
-      "name": "multi-runtime-skill-install",
-      "version": "1.0.0",
-      "path": "skills/multi-runtime-skill-install",
-      "entrypoint": "skills/multi-runtime-skill-install/SKILL.md",
-      "package": "dist/multi-runtime-skill-install.skill"
-    },
-    {
-      "name": "codex-claude-skill-install",
-      "version": "1.0.0",
-      "path": "skills/codex-claude-skill-install",
-      "entrypoint": "skills/codex-claude-skill-install/SKILL.md",
-      "package": "dist/codex-claude-skill-install.skill"
     },
     {
       "name": "use-alpha-ficc-terminal",
@@ -101,13 +45,6 @@
       "package": "dist/course-series-translation.skill"
     },
     {
-      "name": "knowledge-base-to-article",
-      "version": "1.0.0",
-      "path": "skills/knowledge-base-to-article",
-      "entrypoint": "skills/knowledge-base-to-article/SKILL.md",
-      "package": "dist/knowledge-base-to-article.skill"
-    },
-    {
       "name": "pay-peng-video-transcription",
       "version": "1.0.0",
       "path": "skills/pay-peng-video-transcription",
@@ -122,32 +59,11 @@
       "package": "dist/pdf-to-markdown-conversion.skill"
     },
     {
-      "name": "large-doc-chapter-split",
-      "version": "1.0.0",
-      "path": "skills/large-doc-chapter-split",
-      "entrypoint": "skills/large-doc-chapter-split/SKILL.md",
-      "package": "dist/large-doc-chapter-split.skill"
-    },
-    {
       "name": "boe-paper-download",
       "version": "1.0.0",
       "path": "skills/boe-paper-download",
       "entrypoint": "skills/boe-paper-download/SKILL.md",
       "package": "dist/boe-paper-download.skill"
-    },
-    {
-      "name": "alpha-ficc-hermes-testing",
-      "version": "1.0.0",
-      "path": "skills/alpha-ficc-hermes-testing",
-      "entrypoint": "skills/alpha-ficc-hermes-testing/SKILL.md",
-      "package": "dist/alpha-ficc-hermes-testing.skill"
-    },
-    {
-      "name": "fupeng-models-charting",
-      "version": "1.0.0",
-      "path": "skills/fupeng-models-charting",
-      "entrypoint": "skills/fupeng-models-charting/SKILL.md",
-      "package": "dist/fupeng-models-charting.skill"
     },
     {
       "name": "scanned-book-ocr",
